@@ -7,6 +7,7 @@
         class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10"
         x-data="{
             fulfillment: @json(old('fulfillment_type')) || localStorage.getItem('tanikita_fulfillment') || 'delivery',
+            paymentMethod: @json(old('payment_method', 'qris')),
             submitting: false,
             subtotal: {{ $cart['subtotal'] }},
             baseDeliveryFee: {{ $cart['subtotal'] >= ($store->free_delivery_min ?? 100000) ? 0 : ($store->delivery_fee ?? 10000) }},
@@ -107,6 +108,47 @@
                         <input type="text" name="notes" value="{{ old('notes') }}" placeholder="Misal: pilih buah yang tidak terlalu matang" class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 outline-none">
                     </div>
                 </div>
+
+                {{-- 3. Pemilihan Metode Pembayaran --}}
+                <div class="bg-white rounded-3xl border border-gray-100 p-6 shadow-xs space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-base font-extrabold text-gray-900">3. Pilih Metode Pembayaran</h2>
+                            <p class="text-xs text-gray-500 mt-0.5">Pilih metode yang diinginkan sebelum membuat pesanan. Pembayaran online langsung diarahkan ke kanal pilihan Anda via Midtrans.</p>
+                        </div>
+                    </div>
+
+                    @php
+                        $groupedMethods = collect($paymentMethods)->groupBy('group');
+                    @endphp
+
+                    @foreach($groupedMethods as $groupName => $methods)
+                        <div class="space-y-2">
+                            <div class="text-xs font-bold uppercase tracking-wider text-gray-500">{{ $groupName }}</div>
+                            <div class="grid sm:grid-cols-2 gap-2.5">
+                                @foreach($methods as $method)
+                                    <label
+                                        class="p-3.5 rounded-xl border-2 cursor-pointer transition flex items-start gap-3"
+                                        :class="paymentMethod === '{{ $method['code'] }}' ? 'border-emerald-600 bg-emerald-50/70' : 'border-gray-200 hover:border-emerald-300'"
+                                    >
+                                        <input
+                                            type="radio"
+                                            name="payment_method"
+                                            value="{{ $method['code'] }}"
+                                            x-model="paymentMethod"
+                                            class="mt-0.5 accent-emerald-600"
+                                            required
+                                        >
+                                        <div class="min-w-0">
+                                            <div class="text-sm font-bold text-gray-900 leading-snug">{{ $method['label'] }}</div>
+                                            <p class="text-[11px] text-gray-500 mt-0.5 leading-snug">{{ $method['description'] }}</p>
+                                        </div>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
             </div>
 
             {{-- Summary & Pay CTA --}}
@@ -141,17 +183,21 @@
                         <span class="text-2xl font-extrabold text-emerald-700" x-text="rupiah(grandTotal)"></span>
                     </div>
 
-                    <div class="mb-4 p-3 rounded-xl bg-gray-50 border border-gray-100">
-                        <p class="text-[11px] font-bold text-gray-600 mb-2">Mendukung QRIS, E-Wallet &amp; Virtual Account (Midtrans):</p>
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            @foreach(['qris.png', 'gopay.png', 'bca.png', 'bni.png', 'bri.png'] as $logo)
-                                <img src="{{ asset('images/payments/'.$logo) }}" alt="" class="h-4 object-contain bg-white px-1.5 py-0.5 rounded border border-gray-200">
-                            @endforeach
+                    <div class="mb-4 p-3 rounded-xl bg-gray-50 border border-gray-100 text-xs">
+                        <div class="flex items-center justify-between text-gray-600">
+                            <span>Metode dipilih</span>
+                            <span class="font-bold text-gray-900 uppercase" x-text="paymentMethod === 'cod' ? 'COD (Tunai)' : paymentMethod.replace('_', ' ')"></span>
                         </div>
+                        <p class="text-[11px] text-gray-500 mt-1.5" x-show="paymentMethod !== 'cod'">
+                            Pembayaran diproses aman melalui Midtrans. Status pesanan otomatis terkonfirmasi setelah pembayaran lunas.
+                        </p>
+                        <p class="text-[11px] text-emerald-700 mt-1.5" x-show="paymentMethod === 'cod'" x-cloak>
+                            Pesanan langsung dikonfirmasi. Siapkan uang tunai sesuai total saat kurir tiba atau saat ambil di toko.
+                        </p>
                     </div>
 
                     <button type="submit" :disabled="submitting" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-extrabold text-sm shadow-sm transition cursor-pointer">
-                        <span x-text="submitting ? 'Memproses Pesanan...' : 'Buat Pesanan & Pilih Pembayaran'">Buat Pesanan &amp; Pilih Pembayaran</span>
+                        <span x-text="submitting ? 'Memproses Pesanan...' : (paymentMethod === 'cod' ? 'Buat Pesanan (Bayar di Tempat)' : 'Buat Pesanan & Bayar Sekarang')">Buat Pesanan &amp; Bayar Sekarang</span>
                     </button>
                 </div>
             </div>

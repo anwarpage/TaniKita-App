@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -91,7 +92,10 @@ class CheckoutController extends Controller
             'Sore (17:00 - 20:00 WITA)',
         ];
 
-        return view('checkout', compact('store', 'cart', 'slots', 'checkoutMode'));
+        $paymentMethods = MidtransService::paymentMethods();
+        $midtransConfigured = $this->midtransService->isConfigured();
+
+        return view('checkout', compact('store', 'cart', 'slots', 'checkoutMode', 'paymentMethods', 'midtransConfigured'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -101,6 +105,8 @@ class CheckoutController extends Controller
             return redirect()->route('catalog')->with('error', 'Cabang TaniKita sedang tidak tersedia.');
         }
 
+        $validPaymentCodes = array_keys(MidtransService::paymentMethods());
+
         $validated = $request->validate([
             'checkout_mode' => ['nullable', 'in:cart,buy_now'],
             'customer_name' => ['required', 'string', 'max:120'],
@@ -109,6 +115,7 @@ class CheckoutController extends Controller
             'fulfillment_type' => ['required', 'in:delivery,pickup'],
             'delivery_slot' => ['required', 'string', 'max:60'],
             'shipping_address' => ['required_if:fulfillment_type,delivery', 'nullable', 'string', 'max:500'],
+            'payment_method' => ['required', 'in:'.implode(',', $validPaymentCodes)],
             'notes' => ['nullable', 'string', 'max:300'],
         ]);
 
@@ -150,9 +157,13 @@ class CheckoutController extends Controller
             }
 
             $orderNumber = 'TK-'.now()->format('Ymd').'-'.strtoupper(Str::random(8));
+            $invoiceNumber = 'INV-'.preg_replace('/^TK-/', '', $orderNumber);
+
+            $isCod = $validated['payment_method'] === 'cod';
 
             $order = Order::query()->create([
                 'order_number' => $orderNumber,
+                'invoice_number' => $invoiceNumber,
                 'user_id' => $request->user()->id,
                 'store_id' => $store->id,
                 'customer_name' => $validated['customer_name'],
@@ -168,8 +179,10 @@ class CheckoutController extends Controller
                 'discount_amount' => $cart['savings'],
                 'delivery_fee' => $cart['delivery_fee'],
                 'total_amount' => $cart['total'],
+                'payment_method' => $validated['payment_method'],
                 'payment_status' => 'unpaid',
-                'order_status' => 'pending',
+                'order_status' => $isCod ? 'confirmed' : 'pending',
+                'invoice_issued_at' => now(),
             ]);
 
             foreach ($cart['items'] as $item) {
@@ -204,14 +217,23 @@ class CheckoutController extends Controller
             $this->cartService->clear();
         }
 
-        $snapToken = $this->midtransService->createSnapToken($order);
-        if ($snapToken) {
-            $order->update(['snap_token' => $snapToken]);
+        if ($order->payment_method !== 'cod') {
+            $snapToken = $this->midtransService->createSnapToken($order, $order->payment_method);
+            if ($snapToken) {
+                $order->update(['snap_token' => $snapToken]);
+            }
+
+            $this->midtransService->createMidtransInvoice($order);
         }
 
         return redirect()
             ->route('orders.show', $order->order_number)
-            ->with('success', 'Pesanan berhasil dibuat! Silakan selesaikan pembayaran.');
+            ->with(
+                'success',
+                $order->payment_method === 'cod'
+                    ? 'Pesanan COD berhasil dibuat! Pembayaran dilakukan tunai saat pesanan diterima.'
+                    : 'Pesanan berhasil dibuat! Silakan selesaikan pembayaran sesuai metode yang dipilih.'
+            );
     }
 
     public function show(Request $request, string $orderNumber): View
@@ -223,8 +245,8 @@ class CheckoutController extends Controller
 
         abort_unless($order->isOwnedBy($request->user()), 403);
 
-        if ($order->payment_status === 'unpaid' && ! $order->snap_token && $this->midtransService->isConfigured()) {
-            $snapToken = $this->midtransService->createSnapToken($order);
+        if ($order->payment_method !== 'cod' && $order->payment_status === 'unpaid' && ! $order->snap_token && $this->midtransService->isConfigured()) {
+            $snapToken = $this->midtransService->createSnapToken($order, $order->payment_method);
             if ($snapToken) {
                 $order->update(['snap_token' => $snapToken]);
             }
@@ -233,6 +255,103 @@ class CheckoutController extends Controller
         $midtransConfigured = $this->midtransService->isConfigured();
 
         return view('order-show', compact('order', 'midtransConfigured'));
+    }
+
+    public function invoice(Request $request, string $orderNumber): View
+    {
+        $order = Order::query()
+            ->with(['items', 'store'])
+            ->where('order_number', $orderNumber)
+            ->firstOrFail();
+
+        abort_unless($order->isOwnedBy($request->user()), 403);
+
+        if (! $order->invoice_number) {
+            $order->update([
+                'invoice_number' => $order->displayInvoiceNumber(),
+                'invoice_issued_at' => $order->invoice_issued_at ?? $order->created_at ?? now(),
+            ]);
+        }
+
+        return view('order-invoice', compact('order'));
+    }
+
+    public function syncPayment(Request $request, string $orderNumber): RedirectResponse|JsonResponse
+    {
+        $order = Order::query()->where('order_number', $orderNumber)->firstOrFail();
+        abort_unless($order->isOwnedBy($request->user()), 403);
+
+        $result = $this->midtransService->syncTransactionStatus($order);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => $result['ok'],
+                'message' => $result['message'],
+                'payment_status' => $result['order']->payment_status,
+                'payment_status_label' => $result['order']->paymentStatusLabel(),
+                'order_status' => $result['order']->order_status,
+                'order_status_label' => $result['order']->orderStatusLabel(),
+            ]);
+        }
+
+        return redirect()
+            ->route('orders.show', $order->order_number)
+            ->with($result['ok'] ? 'success' : 'error', $result['message']);
+    }
+
+    public function cancelOrder(Request $request, string $orderNumber): RedirectResponse
+    {
+        $order = Order::query()->where('order_number', $orderNumber)->firstOrFail();
+        abort_unless($order->isOwnedBy($request->user()), 403);
+
+        if ($order->payment_status === 'paid' || ! in_array($order->order_status, ['pending', 'confirmed'], true)) {
+            return back()->with('error', 'Pesanan ini tidak dapat dibatalkan.');
+        }
+
+        if ($order->order_status === 'confirmed' && $order->payment_method !== 'cod') {
+            return back()->with('error', 'Pesanan yang sudah dikonfirmasi tidak dapat dibatalkan.');
+        }
+
+        DB::transaction(function () use ($order): void {
+            $locked = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if ($locked->order_status === 'cancelled') {
+                return;
+            }
+
+            $locked->update([
+                'order_status' => 'cancelled',
+                'payment_status' => $locked->payment_status === 'unpaid' ? 'failed' : $locked->payment_status,
+            ]);
+            $locked->restoreStock();
+        });
+
+        return redirect()
+            ->route('orders.show', $order->order_number)
+            ->with('success', 'Pesanan berhasil dibatalkan dan stok produk telah dikembalikan.');
+    }
+
+    public function confirmReceived(Request $request, string $orderNumber): RedirectResponse
+    {
+        $order = Order::query()->where('order_number', $orderNumber)->firstOrFail();
+        abort_unless($order->isOwnedBy($request->user()), 403);
+
+        if (! in_array($order->order_status, ['out_for_delivery', 'ready_for_pickup'], true)) {
+            return back()->with('error', 'Pesanan belum dalam tahap pengantaran atau siap diambil.');
+        }
+
+        if ($order->payment_status !== 'paid' && $order->payment_method !== 'cod') {
+            return back()->with('error', 'Pesanan belum lunas.');
+        }
+
+        $order->update([
+            'order_status' => 'completed',
+            'payment_status' => 'paid',
+            'paid_at' => $order->paid_at ?? now(),
+        ]);
+
+        return redirect()
+            ->route('orders.show', $order->order_number)
+            ->with('success', 'Terima kasih! Pesanan telah ditandai selesai.');
     }
 
     public function simulatePayment(Request $request, string $orderNumber): RedirectResponse
@@ -271,7 +390,17 @@ class CheckoutController extends Controller
     {
         $payload = $request->all();
 
+        Log::info('Midtrans webhook diterima', [
+            'order_id' => $payload['order_id'] ?? null,
+            'transaction_status' => $payload['transaction_status'] ?? null,
+            'payment_type' => $payload['payment_type'] ?? null,
+        ]);
+
         if (! $this->midtransService->verifySignature($payload)) {
+            Log::warning('Midtrans webhook signature tidak valid', [
+                'order_id' => $payload['order_id'] ?? null,
+            ]);
+
             return response()->json(['message' => 'Invalid signature'], 403);
         }
 
@@ -285,8 +414,19 @@ class CheckoutController extends Controller
             return response()->json(['message' => 'Invalid gross amount'], 422);
         }
 
-        $this->midtransService->applyTransactionStatus($order, $payload);
+        $updated = $this->midtransService->applyTransactionStatus($order, $payload);
 
-        return response()->json(['message' => 'OK']);
+        Log::info('Midtrans webhook diproses', [
+            'order_number' => $updated->order_number,
+            'payment_status' => $updated->payment_status,
+            'order_status' => $updated->order_status,
+        ]);
+
+        return response()->json([
+            'message' => 'OK',
+            'order_number' => $updated->order_number,
+            'payment_status' => $updated->payment_status,
+            'order_status' => $updated->order_status,
+        ]);
     }
 }

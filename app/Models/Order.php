@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\MidtransService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,6 +11,7 @@ class Order extends Model
 {
     protected $fillable = [
         'order_number',
+        'invoice_number',
         'user_id',
         'store_id',
         'customer_name',
@@ -28,8 +30,12 @@ class Order extends Model
         'payment_method',
         'snap_token',
         'midtrans_transaction_id',
+        'midtrans_invoice_id',
+        'midtrans_invoice_url',
+        'midtrans_invoice_pdf_url',
         'midtrans_response',
         'paid_at',
+        'invoice_issued_at',
     ];
 
     protected function casts(): array
@@ -41,6 +47,7 @@ class Order extends Model
             'total_amount' => 'integer',
             'midtrans_response' => 'array',
             'paid_at' => 'datetime',
+            'invoice_issued_at' => 'datetime',
         ];
     }
 
@@ -86,6 +93,20 @@ class Order extends Model
                 ]);
             }
         }
+    }
+
+    public function displayInvoiceNumber(): string
+    {
+        if ($this->invoice_number) {
+            return $this->invoice_number;
+        }
+
+        return 'INV-'.preg_replace('/^TK-/', '', (string) $this->order_number);
+    }
+
+    public function paymentMethodLabel(): string
+    {
+        return MidtransService::paymentMethodLabel($this->payment_method);
     }
 
     public function paymentStatusLabel(): string

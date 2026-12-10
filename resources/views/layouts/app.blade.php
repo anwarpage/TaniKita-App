@@ -181,11 +181,19 @@
                             <span class="w-6 h-6 rounded-full bg-[#171A18] text-white text-[11px] font-bold inline-flex items-center justify-center">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
                             <span class="max-w-[88px] truncate">{{ explode(' ', auth()->user()->name)[0] }}</span>
                         </button>
-                        <div x-show="open" x-cloak @click.outside="open = false" class="absolute right-0 mt-2 w-48 bg-white rounded-xl border border-[#171A18]/12 shadow-lg py-1.5 z-50 text-[13px]">
+                        <div x-show="open" x-cloak @click.outside="open = false" class="absolute right-0 mt-2 w-56 bg-white rounded-xl border border-[#171A18]/12 shadow-lg py-1.5 z-50 text-[13px]">
+                            <div class="px-4 py-2 border-b border-[#171A18]/8">
+                                <div class="font-bold text-[#171A18] truncate">{{ auth()->user()->name }}</div>
+                                <div class="text-[11px] text-[#58605B] truncate">{{ auth()->user()->email }}</div>
+                            </div>
                             @if(auth()->user()->isAdmin())
-                                <a href="{{ route('admin.dashboard') }}" class="block px-4 py-2 font-bold text-[#1B6B42] hover:bg-[#EFF8F3]">Admin OMS</a>
+                                <a href="{{ route('admin.dashboard') }}" class="block px-4 py-2 font-bold text-[#1B6B42] hover:bg-[#EFF8F3]">Dashboard Admin OMS</a>
                             @endif
-                            <a href="{{ route('orders.index') }}" class="block px-4 py-2 text-[#171A18] hover:bg-[#F6F7F5]">Pesanan Saya</a>
+                            <a href="{{ route('account.index') }}" class="block px-4 py-2 text-[#171A18] hover:bg-[#F6F7F5]">Pengaturan Akun &amp; Profil</a>
+                            <a href="{{ route('orders.index') }}" class="block px-4 py-2 text-[#171A18] hover:bg-[#F6F7F5]">Riwayat Pembelian</a>
+                            <a href="{{ route('orders.index', ['tab' => 'unpaid']) }}" class="block px-4 py-2 text-[#171A18] hover:bg-[#F6F7F5]">Status Pembayaran</a>
+                            <a href="{{ route('orders.index', ['tab' => 'shipping']) }}" class="block px-4 py-2 text-[#171A18] hover:bg-[#F6F7F5]">Status Pengantaran</a>
+                            <a href="{{ route('account.subscriptions') }}" class="block px-4 py-2 text-[#171A18] hover:bg-[#F6F7F5]">Langganan Kotak Panen</a>
                             <a href="{{ route('cart.index') }}" class="block px-4 py-2 text-[#171A18] hover:bg-[#F6F7F5]">Halaman Keranjang</a>
                             <div class="my-1 border-t border-[#171A18]/8"></div>
                             <form action="{{ route('logout') }}" method="POST">
@@ -316,7 +324,7 @@
             <span x-show="$store.cart.count > 0" x-cloak x-text="$store.cart.count" class="absolute -top-0.5 right-0 min-w-4 h-4 px-1 rounded-full bg-[#1B6B42] text-white text-[10px] font-extrabold inline-flex items-center justify-center"></span>
             <span>Keranjang</span>
         </button>
-        <a href="{{ auth()->check() ? (auth()->user()->isAdmin() ? route('admin.dashboard') : route('orders.index')) : route('login') }}" class="flex flex-col items-center gap-0.5 px-2 py-1 text-[11px] font-semibold text-[#58605B]">
+        <a href="{{ auth()->check() ? route('account.index') : route('login') }}" class="flex flex-col items-center gap-0.5 px-2 py-1 text-[11px] font-semibold {{ request()->routeIs('account.*', 'orders.*') ? 'text-[#1B6B42]' : 'text-[#58605B]' }}">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/></svg>
             <span>{{ auth()->check() ? 'Akun' : 'Masuk' }}</span>
         </a>
