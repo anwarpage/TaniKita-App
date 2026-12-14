@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Order;
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,10 +25,23 @@ class AuthController extends Controller
         ]);
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
+            $user = $request->user();
+
+            if (! $user->is_active) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return back()
+                    ->withErrors(['email' => 'Akun Anda sedang dinonaktifkan. Hubungi Super Admin TaniKita.'])
+                    ->onlyInput('email');
+            }
+
             $request->session()->regenerate();
 
-            if ($request->user()->isAdmin()) {
-                return redirect()->intended(route('admin.dashboard'))->with('success', 'Selamat datang kembali, Admin!');
+            if ($user->isStaff()) {
+                return redirect()->intended(route('admin.dashboard'))
+                    ->with('success', "Selamat datang kembali, {$user->name} ({$user->roleLabel()})!");
             }
 
             return redirect()->intended(route('home'))->with('success', 'Selamat datang kembali di TaniKita!');
@@ -58,12 +71,14 @@ class AuthController extends Controller
             'phone' => $validated['phone'],
             'address' => $validated['address'] ?? null,
             'password' => Hash::make($validated['password']),
-            'role' => 'customer',
+            'role' => UserRole::Customer->value,
+            'is_active' => true,
         ]);
 
         Auth::login($user);
+        $request->session()->regenerate();
 
-        return redirect()->route('home')->with('success', 'Akun TaniKita berhasil dibuat!');
+        return redirect()->route('home')->with('success', 'Akun pelanggan TaniKita berhasil dibuat!');
     }
 
     public function logout(Request $request): RedirectResponse
@@ -73,16 +88,5 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('home')->with('success', 'Anda telah keluar.');
-    }
-
-    public function myOrders(Request $request): View
-    {
-        $orders = Order::query()
-            ->with(['store', 'items'])
-            ->where('user_id', $request->user()->id)
-            ->latest()
-            ->paginate(10);
-
-        return view('orders-index', compact('orders'));
     }
 }

@@ -41,12 +41,17 @@
                         @endif
                     </a>
                     <a href="{{ route('account.subscriptions') }}" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-gray-700 hover:bg-gray-50">
-                        <span>Langganan Kotak Panen</span>
+                        <span>Langganan TaniBox</span>
                         <span class="text-xs font-bold text-gray-500">{{ $summary['active_subscriptions'] }}</span>
                     </a>
+                    <a href="{{ route('b2b.portal') }}" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-gray-700 hover:bg-gray-50">
+                        <span>Portal Bisnis (B2B)</span>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">GROSIR</span>
+                    </a>
                     @if($user->isAdmin())
-                        <a href="{{ route('admin.dashboard') }}" class="block px-3.5 py-2.5 rounded-xl text-emerald-700 hover:bg-emerald-50 font-bold">
-                            Dashboard Admin Store →
+                        <a href="{{ route('admin.dashboard') }}" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-emerald-700 hover:bg-emerald-50 font-bold">
+                            <span>Dashboard Admin Store</span>
+                            <x-lucide-arrow-right class="w-4 h-4" />
                         </a>
                     @endif
                 </nav>
@@ -79,7 +84,7 @@
                         <div class="text-2xl font-extrabold text-emerald-700 mt-1">{{ $summary['completed_orders'] }}</div>
                     </a>
                     <a href="{{ route('account.subscriptions') }}" class="bg-white rounded-xl border border-gray-200 p-4 hover:border-emerald-400 transition">
-                        <div class="text-xs text-gray-500 font-semibold">Kotak Panen Aktif</div>
+                        <div class="text-xs text-gray-500 font-semibold">TaniBox Aktif</div>
                         <div class="text-2xl font-extrabold text-gray-900 mt-1">{{ $summary['active_subscriptions'] }}</div>
                     </a>
                 </div>
@@ -148,7 +153,10 @@
                 <div class="bg-white rounded-2xl border border-gray-200 p-6">
                     <div class="flex items-center justify-between mb-4">
                         <h2 class="text-base font-extrabold text-gray-900">Aktivitas Pembelian Terbaru</h2>
-                        <a href="{{ route('orders.index') }}" class="text-xs font-bold text-emerald-700 hover:underline">Lihat Semua →</a>
+                        <a href="{{ route('orders.index') }}" class="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline">
+                            <span>Lihat Semua</span>
+                            <x-lucide-arrow-right class="w-3.5 h-3.5" />
+                        </a>
                     </div>
                     @if($recentOrders->isEmpty())
                         <p class="text-sm text-gray-500">Belum ada transaksi pembelian.</p>

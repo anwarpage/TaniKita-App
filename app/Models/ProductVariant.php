@@ -7,6 +7,24 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProductVariant extends Model
 {
+    public const UNIT_TYPES = [
+        'gram',
+        'kg',
+        'ml',
+        'liter',
+        'ikat',
+        'butir',
+        'buah',
+        'sisir',
+        'papan',
+        'pcs',
+        'box',
+        'pouch',
+        'botol',
+        'tray',
+        'pack',
+    ];
+
     protected $fillable = [
         'product_id',
         'label',
@@ -56,6 +74,11 @@ class ProductVariant extends Model
         return (int) round((($this->price - $this->flash_sale_price) / $this->price) * 100);
     }
 
+    public static function formatLabel(float $value, string $unitType): string
+    {
+        return self::formatNumericValue($value).' '.self::unitSuffix($unitType);
+    }
+
     public function formatTotalMeasurement(int $quantity): string
     {
         $qty = max(1, $quantity);
@@ -63,10 +86,7 @@ class ProductVariant extends Model
 
         if ($this->unit_type === 'gram') {
             if ($total >= 1000) {
-                $kg = $total / 1000;
-                $formatted = fmod($kg, 1.0) === 0.0 ? (string) (int) $kg : rtrim(rtrim(number_format($kg, 2, ',', '.'), '0'), ',');
-
-                return "{$formatted} kg";
+                return self::formatNumericValue($total / 1000).' kg';
             }
 
             return (int) round($total).' gr';
@@ -74,19 +94,28 @@ class ProductVariant extends Model
 
         if ($this->unit_type === 'ml') {
             if ($total >= 1000) {
-                $liter = $total / 1000;
-                $formatted = fmod($liter, 1.0) === 0.0 ? (string) (int) $liter : rtrim(rtrim(number_format($liter, 2, ',', '.'), '0'), ',');
-
-                return "{$formatted} L";
+                return self::formatNumericValue($total / 1000).' L';
             }
 
             return (int) round($total).' ml';
         }
 
-        $num = fmod($total, 1.0) === 0.0 ? (string) (int) $total : rtrim(rtrim(number_format($total, 2, ',', '.'), '0'), ',');
+        return self::formatNumericValue($total).' '.self::unitSuffix($this->unit_type);
+    }
 
-        $suffix = match ($this->unit_type) {
+    private static function formatNumericValue(float $value): string
+    {
+        return fmod($value, 1.0) === 0.0
+            ? (string) (int) $value
+            : rtrim(rtrim(number_format($value, 2, ',', '.'), '0'), ',');
+    }
+
+    private static function unitSuffix(string $unitType): string
+    {
+        return match ($unitType) {
+            'gram' => 'gr',
             'kg' => 'kg',
+            'ml' => 'ml',
             'liter' => 'L',
             'ikat' => 'ikat',
             'butir' => 'butir',
@@ -100,7 +129,5 @@ class ProductVariant extends Model
             'tray' => 'tray',
             default => 'pack',
         };
-
-        return "{$num} {$suffix}";
     }
 }

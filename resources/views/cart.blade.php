@@ -16,8 +16,9 @@
         <div x-show="$store.cart.items.length === 0" x-cloak class="bg-white rounded-2xl border border-gray-200/70 p-12 text-center">
             <h2 class="text-base font-extrabold text-gray-900">Keranjang Anda masih kosong</h2>
             <p class="text-xs text-gray-500 mt-1">Yuk pilih sayur segar, buah pilihan, atau kebutuhan dapur hari ini.</p>
-            <a href="{{ route('catalog') }}" class="inline-block mt-5 px-6 py-2.5 rounded-xl bg-[#008c4a] hover:bg-[#00703b] text-white font-bold text-sm transition">
-                Mulai Belanja →
+            <a href="{{ route('catalog') }}" class="inline-flex items-center gap-1.5 mt-5 px-6 py-2.5 rounded-xl bg-[#008c4a] hover:bg-[#00703b] text-white font-bold text-sm transition">
+                <span>Mulai Belanja</span>
+                <x-lucide-arrow-right class="w-4 h-4" />
             </a>
         </div>
 
@@ -118,8 +119,9 @@
                         <span class="text-xl font-extrabold text-[#00703b] tabular-nums" x-text="$store.cart.rupiah($store.cart.total)"></span>
                     </div>
 
-                    <a href="{{ route('checkout.index') }}" class="block w-full text-center py-3 rounded-xl bg-[#008c4a] hover:bg-[#00703b] text-white font-extrabold text-sm transition">
-                        Lanjut ke Checkout →
+                    <a href="{{ route('checkout.index') }}" class="w-full inline-flex items-center justify-center gap-1.5 py-3 rounded-xl bg-[#008c4a] hover:bg-[#00703b] text-white font-extrabold text-sm transition">
+                        <span>Lanjut ke Checkout</span>
+                        <x-lucide-arrow-right class="w-4 h-4" />
                     </a>
                 </div>
             </div>

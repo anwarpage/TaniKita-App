@@ -2,12 +2,14 @@
 
 @php
     $stock = $store ? $product->stockForStore($store->id) : 0;
-    $variants = $product->variantsForClient();
+    $variants = $product->variantsForClient($store?->id);
     $defaultVariant = collect($variants)->firstWhere('is_default', true) ?? $variants[0];
+    $isStaff = auth()->check() && auth()->user()->isStaff();
+    $gallery = $product->galleryImages();
 @endphp
 
 <article
-    class="tk-card bg-white rounded-2xl border border-[#171A18]/10 p-2.5 sm:p-3 flex flex-col h-full"
+    class="tk-card bg-white rounded-2xl border border-[#171A18]/10 p-2.5 flex flex-col h-full"
     x-data="{
         variants: @js($variants),
         selectedId: {{ (int) $defaultVariant['id'] }},
@@ -16,51 +18,58 @@
         }
     }"
 >
-    {{-- 1:1 Studio Product Photograph --}}
-    <div class="relative aspect-square rounded-xl overflow-hidden bg-[#F5F6F4]">
-        <a href="{{ route('product.show', $product->slug) }}" class="block w-full h-full">
+    {{-- Clean 1:1 Image (Sayurbox / Segari / Indogrosir Style + Multi-Photo Hover Swap) --}}
+    <div class="relative aspect-square rounded-xl overflow-hidden bg-[#F7F8F6]">
+        <a href="{{ route('product.show', $product->slug) }}" class="group relative block w-full h-full">
             <img
-                src="{{ asset($product->image ?? 'images/products/tomat.webp') }}"
+                src="{{ asset($gallery[0]) }}"
                 alt="{{ $product->name }}"
                 loading="lazy"
                 decoding="async"
                 class="tk-photo w-full h-full object-cover"
             >
+            @if(count($gallery) > 1)
+                <img
+                    src="{{ asset($gallery[1]) }}"
+                    alt="{{ $product->name }}"
+                    loading="lazy"
+                    decoding="async"
+                    class="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                >
+            @endif
         </a>
 
-        @if($product->is_private_label)
-            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-[#171A18]/85 text-white text-[11px] font-semibold tracking-tight">
-                TaniKita
+        @if(count($gallery) > 1)
+            <span class="pointer-events-none absolute bottom-2 right-2 px-1.5 py-0.5 rounded-md bg-[#171A18]/65 text-white text-[10px] font-bold leading-none tabular-nums">
+                {{ count($gallery) }} foto
             </span>
         @endif
 
         <template x-if="active.discount_percent > 0">
-            <span class="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md bg-[#C8322B] text-white text-[11px] font-bold">
-                Hemat <span x-text="active.discount_percent"></span>%
+            <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-[#C8322B] text-white text-[10px] font-extrabold leading-none">
+                -<span x-text="active.discount_percent"></span>%
             </span>
         </template>
 
         @if($stock <= 0)
             <div class="absolute inset-0 bg-white/80 flex items-center justify-center">
-                <span class="px-3 py-1 rounded-md bg-[#171A18] text-white text-xs font-bold">Stok habis</span>
+                <span class="px-2.5 py-1 rounded-md bg-[#171A18] text-white text-[11px] font-bold">Habis</span>
             </div>
         @endif
     </div>
 
-    {{-- Segari-style Card Body: Title -> Origin/Brand -> Variant Pills -> Price -> Actions --}}
-    <div class="pt-3 flex-1 flex flex-col">
+    {{-- Crisp Scannable Body: Title, Compact Unit, Price, Single CTA --}}
+    <div class="pt-2.5 flex-1 flex flex-col">
         <a
             href="{{ route('product.show', $product->slug) }}"
-            class="text-[14px] sm:text-[15px] font-bold text-[#171A18] hover:text-[#1B6B42] leading-snug line-clamp-2 min-h-[40px] transition-colors"
+            class="text-[13px] sm:text-[14px] font-bold text-[#171A18] hover:text-[#1B6B42] leading-[1.35] line-clamp-2 min-h-[36px] transition-colors"
         >
             {{ $product->name }}
         </a>
 
-        <div class="text-[12px] text-[#58605B] mt-0.5 truncate">{{ $product->origin }}</div>
-
-        {{-- Selectable Packaging / Weight Pills --}}
+        {{-- Single-Row Compact Variant Selector --}}
         @if(count($variants) > 1)
-            <div class="mt-2 flex flex-wrap gap-1">
+            <div class="mt-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar">
                 <template x-for="v in variants" :key="v.id">
                     <button
                         type="button"
@@ -68,79 +77,75 @@
                         :class="selectedId === v.id
                             ? 'border-[#1B6B42] bg-[#EFF8F3] text-[#135031] font-bold'
                             : 'border-[#171A18]/12 bg-white text-[#58605B] hover:border-[#171A18]/25 font-medium'"
-                        class="px-2 py-0.5 rounded-md border text-[11px] leading-tight transition-colors cursor-pointer"
+                        class="shrink-0 px-1.5 py-0.5 rounded-md border text-[10px] leading-tight transition-colors cursor-pointer"
                         x-text="v.label.split(' (')[0].split(' /')[0]"
                     ></button>
                 </template>
             </div>
         @else
-            <div class="mt-2 text-[12px] font-medium text-[#58605B]">{{ $defaultVariant['label'] }}</div>
+            <div class="mt-1.5 text-[11px] font-medium text-[#58605B] truncate">{{ $defaultVariant['label'] }}</div>
         @endif
 
-        {{-- Price Stack --}}
-        <div class="mt-2.5 pt-2 border-t border-[#171A18]/6">
-            <div class="flex items-baseline gap-1.5 flex-wrap">
-                <span class="text-[16px] font-extrabold text-[#D45218] tabular-nums" x-text="$store.cart.rupiah(active.effective_price)">
-                    Rp {{ number_format($defaultVariant['effective_price'], 0, ',', '.') }}
-                </span>
-                <span class="text-[11px] text-[#58605B] font-medium" x-text="`/ ${active.label.split(' (')[0]}`"></span>
-            </div>
+        {{-- Dominant Price Line --}}
+        <div class="mt-2 flex items-baseline gap-1.5 flex-wrap">
+            <span class="text-[15px] font-extrabold text-[#D45218] tabular-nums" x-text="$store.cart.rupiah(active.effective_price)">
+                Rp {{ number_format($defaultVariant['effective_price'], 0, ',', '.') }}
+            </span>
             <template x-if="active.discount_percent > 0">
-                <div class="text-[12px] text-[#58605B]/75 line-through tabular-nums" x-text="$store.cart.rupiah(active.price)"></div>
+                <span class="text-[11px] text-[#58605B]/70 line-through tabular-nums" x-text="$store.cart.rupiah(active.price)"></span>
             </template>
         </div>
 
         @if($showUrgency && $stock > 0)
-            <div class="mt-2">
-                <div class="w-full h-1 bg-rose-100 rounded-full overflow-hidden">
+            <div class="mt-1.5 flex items-center gap-2">
+                <div class="flex-1 h-1 bg-rose-100 rounded-full overflow-hidden">
                     <div class="h-full bg-[#C8322B] rounded-full" style="width: {{ min(92, max(25, 100 - $stock * 6)) }}%"></div>
                 </div>
-                <div class="text-[11px] font-semibold text-[#C8322B] mt-1">Tersisa {{ $stock }} di gerai</div>
+                <span class="text-[10px] font-bold text-[#C8322B] shrink-0">Sisa {{ $stock }}</span>
             </div>
         @endif
 
-        {{-- Dual Action Row: Keranjang + Beli --}}
-        @if($stock > 0)
-            <div class="mt-auto pt-3 grid grid-cols-2 gap-1.5">
+        {{-- Single Full-Width Primary CTA (+ Tambah / Qty Stepper) --}}
+        <div class="mt-auto pt-2.5">
+            @if($isStaff)
+                <a href="{{ route('product.show', $product->slug) }}" class="h-8 w-full rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold inline-flex items-center justify-center">
+                    Mode Pratinjau
+                </a>
+            @elseif($stock > 0)
                 <template x-if="$store.cart.qtyOf({{ $product->id }}, active.id) === 0">
                     <button
                         type="button"
                         @click="$store.cart.add({{ $product->id }}, 1, active.id)"
-                        class="tk-btn h-9 px-2 rounded-lg border border-[#1B6B42] bg-white hover:bg-[#EFF8F3] text-[#1B6B42] text-[11px] sm:text-[12px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"
+                        class="tk-btn w-full h-9 rounded-xl border border-[#1B6B42] bg-[#EFF8F3]/60 hover:bg-[#1B6B42] text-[#135031] hover:text-white text-xs font-extrabold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
                     >
-                        <svg class="hidden sm:block w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272"/></svg>
-                        <span>Keranjang</span>
+                        <span>+ Tambah</span>
                     </button>
                 </template>
                 <template x-if="$store.cart.qtyOf({{ $product->id }}, active.id) > 0">
-                    <div class="h-9 rounded-lg border border-[#1B6B42] bg-[#EFF8F3] text-[#135031] inline-flex items-center justify-between px-0.5 sm:px-1 min-w-0">
+                    <div class="w-full h-9 rounded-xl bg-[#1B6B42] text-white inline-flex items-center justify-between px-1">
                         <button
                             type="button"
                             aria-label="Kurangi jumlah"
                             @click="$store.cart.setQty({{ $product->id }}, $store.cart.qtyOf({{ $product->id }}, active.id) - 1, active.id)"
-                            class="w-5 sm:w-6 h-7 rounded hover:bg-[#1B6B42]/15 font-extrabold text-sm flex items-center justify-center shrink-0 cursor-pointer"
+                            class="w-7 h-7 rounded-lg hover:bg-white/15 font-extrabold text-sm flex items-center justify-center cursor-pointer"
                         >−</button>
                         <span
-                            class="text-[10px] sm:text-[11px] font-extrabold tabular-nums truncate px-0.5"
+                            class="text-xs font-extrabold tabular-nums truncate px-1"
                             x-text="$store.cart.formatMeasurement($store.cart.qtyOf({{ $product->id }}, active.id), active.unit_type, active.unit_value, active.label)"
                         ></span>
                         <button
                             type="button"
                             aria-label="Tambah jumlah"
                             @click="$store.cart.setQty({{ $product->id }}, Math.min({{ $stock }}, $store.cart.qtyOf({{ $product->id }}, active.id) + 1), active.id)"
-                            class="w-5 sm:w-6 h-7 rounded hover:bg-[#1B6B42]/15 font-extrabold text-sm flex items-center justify-center shrink-0 cursor-pointer"
+                            class="w-7 h-7 rounded-lg hover:bg-white/15 font-extrabold text-sm flex items-center justify-center cursor-pointer"
                         >+</button>
                     </div>
                 </template>
-
-                <button
-                    type="button"
-                    @click="$store.cart.buyNow({{ $product->id }}, 1, active.id)"
-                    class="tk-btn h-9 px-2 rounded-lg bg-[#1B6B42] hover:bg-[#135031] text-white text-[11px] sm:text-[12px] font-bold inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
-                >
-                    Beli
+            @else
+                <button type="button" disabled class="w-full h-9 rounded-xl bg-gray-100 text-gray-400 text-xs font-bold cursor-not-allowed">
+                    Stok Habis
                 </button>
-            </div>
-        @endif
+            @endif
+        </div>
     </div>
 </article>

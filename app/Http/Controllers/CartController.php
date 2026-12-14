@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Services\CartService;
 use App\Services\StoreContext;
 use Illuminate\Http\JsonResponse;
@@ -29,10 +30,12 @@ class CartController extends Controller
     {
         $store = $this->storeContext->current();
 
-        return response()->json([
-            'ok' => true,
-            'cart' => $this->cartService->toClientPayload($store),
-        ]);
+        return response()
+            ->json([
+                'ok' => true,
+                'cart' => $this->cartService->toClientPayload($store),
+            ])
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }
 
     public function add(Request $request): RedirectResponse|JsonResponse
@@ -157,7 +160,7 @@ class CartController extends Controller
         return back()->with('success', "{$product->name} dihapus dari keranjang.");
     }
 
-    private function resolveVariant(Product $product, ?int $variantId): ?\App\Models\ProductVariant
+    private function resolveVariant(Product $product, ?int $variantId): ?ProductVariant
     {
         if ($variantId && $variantId > 0) {
             return $product->variants->firstWhere('id', $variantId) ?? $product->defaultVariant();

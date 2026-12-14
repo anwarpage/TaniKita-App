@@ -135,7 +135,7 @@
                             <a href="{{ route('catalog') }}" class="tk-btn inline-flex items-center mt-5 px-5 h-11 rounded-xl bg-[#1B6B42] text-white text-sm font-bold">Lihat Semua Produk</a>
                         </div>
                     @else
-                        <div class="grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-5">
+                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                             @foreach($products as $product)
                                 <x-product-card :product="$product" :store="$store" />
                             @endforeach

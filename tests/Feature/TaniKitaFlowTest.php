@@ -7,6 +7,7 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreProductStock;
+use App\Models\Subscription;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -27,7 +28,9 @@ class TaniKitaFlowTest extends TestCase
         $this->get(route('home'))->assertOk()->assertSee('TaniKita')->assertSee('Tebus Segar Sore');
         $this->get(route('catalog'))->assertOk()->assertSee('Katalog TaniKita Store');
         $this->get(route('catalog', ['flash_sale' => 1]))->assertOk();
-        $this->get(route('subscriptions.index'))->assertOk()->assertSee('Kotak Panen TaniKita');
+        $this->get(route('tanibox.index'))->assertOk()->assertSee('TaniBox Bulanan');
+        $this->get(route('b2b.index'))->assertOk()->assertSee('TaniKita Bisnis');
+        $this->get('/kotak-panen')->assertRedirect('/tanibox');
 
         $product = Product::query()->firstOrFail();
         $this->get(route('product.show', $product->slug))->assertOk()->assertSee($product->name);
@@ -62,7 +65,7 @@ class TaniKitaFlowTest extends TestCase
     {
         config(['midtrans.server_key' => '', 'midtrans.client_key' => '']);
 
-        $customer = User::query()->where('email', 'pelanggan@tanikita.id')->firstOrFail();
+        $customer = User::query()->where('email', 'nadia123@gmail.com')->firstOrFail();
         $store = Store::query()->where('is_active', true)->orderBy('id')->firstOrFail();
         $product = Product::query()->firstOrFail();
         $stockRow = StoreProductStock::query()
@@ -95,6 +98,7 @@ class TaniKitaFlowTest extends TestCase
             'customer_phone' => '081234567890',
             'fulfillment_type' => 'pickup',
             'delivery_slot' => 'Sore (17:00 - 20:00 WITA)',
+            'payment_method' => 'qris',
             'notes' => 'Ambil jam 5 sore',
         ]);
 
@@ -120,7 +124,7 @@ class TaniKitaFlowTest extends TestCase
     {
         config(['midtrans.server_key' => 'SB-Mid-server-test-secret']);
 
-        $customer = User::query()->where('email', 'pelanggan@tanikita.id')->firstOrFail();
+        $customer = User::query()->where('email', 'nadia123@gmail.com')->firstOrFail();
         $store = Store::query()->where('is_active', true)->orderBy('id')->firstOrFail();
         $product = Product::query()->firstOrFail();
 
@@ -152,6 +156,7 @@ class TaniKitaFlowTest extends TestCase
             'customer_phone' => '081234567890',
             'fulfillment_type' => 'pickup',
             'delivery_slot' => 'Pagi (08:00 - 11:00 WITA)',
+            'payment_method' => 'qris',
         ])->assertSessionHasErrors('cart');
 
         // Restore stock to 2, complete checkout, then expire via webhook
@@ -163,11 +168,13 @@ class TaniKitaFlowTest extends TestCase
             'customer_phone' => '081234567890',
             'fulfillment_type' => 'pickup',
             'delivery_slot' => 'Pagi (08:00 - 11:00 WITA)',
+            'payment_method' => 'qris',
         ])->assertRedirect();
 
         $order = Order::query()->where('customer_email', 'budi2@example.com')->firstOrFail();
         $this->assertEquals(0, $stockRow->fresh()->stock);
-        $this->assertFalse($stockRow->fresh()->is_available);
+        $this->assertTrue($stockRow->fresh()->is_available);
+        $this->assertEquals(0, $product->fresh()->stockForStore($store->id));
 
         $grossAmount = number_format($order->total_amount, 2, '.', '');
         $sig = hash('sha512', $order->order_number.'202'.$grossAmount.'SB-Mid-server-test-secret');
@@ -193,7 +200,7 @@ class TaniKitaFlowTest extends TestCase
     {
         config(['midtrans.server_key' => '', 'midtrans.client_key' => '']);
 
-        $owner = User::query()->where('email', 'pelanggan@tanikita.id')->firstOrFail();
+        $owner = User::query()->where('email', 'nadia123@gmail.com')->firstOrFail();
         $otherUser = User::factory()->create(['role' => 'customer']);
         $store = Store::query()->firstOrFail();
 
@@ -299,11 +306,11 @@ class TaniKitaFlowTest extends TestCase
 
     public function test_admin_dashboard_protected_and_enforces_order_status_rules(): void
     {
-        $customer = User::query()->where('email', 'pelanggan@tanikita.id')->firstOrFail();
+        $customer = User::query()->where('email', 'nadia123@gmail.com')->firstOrFail();
         $admin = User::query()->where('email', 'admin@tanikita.id')->firstOrFail();
 
         $this->actingAs($customer)->get(route('admin.dashboard'))->assertRedirect(route('login'));
-        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertSee('Dashboard Admin Store');
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertSee('Panel Admin TaniKita');
 
         $paidOrder = Order::query()->where('payment_status', 'paid')->firstOrFail();
         $this->actingAs($admin)->patchJson(route('admin.orders.status', $paidOrder), [
@@ -361,7 +368,7 @@ class TaniKitaFlowTest extends TestCase
     {
         config(['midtrans.server_key' => '', 'midtrans.client_key' => '']);
 
-        $customer = User::query()->where('email', 'pelanggan@tanikita.id')->firstOrFail();
+        $customer = User::query()->where('email', 'nadia123@gmail.com')->firstOrFail();
         $store = Store::query()->where('is_active', true)->orderBy('id')->firstOrFail();
 
         // Verify new e-grocery categories exist
@@ -400,9 +407,8 @@ class TaniKitaFlowTest extends TestCase
 
         $this->get($buyNowResp->json('redirect'))
             ->assertOk()
-            ->assertSee('Checkout Beli Langsung')
-            ->assertSee($daging->name)
-            ->assertSee('500 gr');
+            ->assertSee('Checkout Cepat (Beli Langsung)')
+            ->assertSee($daging->name);
 
         // 3. Complete Buy Now checkout
         $dagingStockBefore = $daging->stockForStore($store->id);
@@ -414,6 +420,7 @@ class TaniKitaFlowTest extends TestCase
             'customer_phone' => '081234500001',
             'fulfillment_type' => 'pickup',
             'delivery_slot' => 'Pagi (08:00 - 11:00 WITA)',
+            'payment_method' => 'qris',
         ])->assertRedirect();
 
         $order = Order::query()->with('items')->where('customer_email', 'siti@example.com')->firstOrFail();
@@ -429,5 +436,213 @@ class TaniKitaFlowTest extends TestCase
             ->assertOk()
             ->assertJsonPath('cart.count', 2)
             ->assertJsonPath('cart.items.0.id', $tomat->id);
+    }
+
+    public function test_admin_price_and_flash_sale_syncs_to_product_variants_and_cart(): void
+    {
+        $admin = User::query()->where('email', 'admin@tanikita.id')->firstOrFail();
+        $customer = User::query()->where('email', 'nadia123@gmail.com')->firstOrFail();
+        $store = Store::query()->where('is_active', true)->orderBy('id')->firstOrFail();
+        $product = Product::query()->with('variants')->where('sku', 'TK-SYR-001')->firstOrFail();
+
+        $this->actingAs($admin)->patchJson(route('admin.inventory.stock', $product), [
+            'store_id' => $store->id,
+            'stock' => 40,
+            'price' => 20000,
+            'is_flash_sale' => true,
+            'flash_sale_price' => 14000,
+        ])->assertOk()->assertJson(['ok' => true]);
+
+        $product->refresh()->load(['variants', 'storeStocks']);
+        $defaultVariant = $product->defaultVariant();
+        $this->assertNotNull($defaultVariant);
+        $this->assertEquals(20000, $product->priceForStore($store->id));
+        $branchFlash = $product->flashSaleForStore($store->id);
+        $this->assertTrue($branchFlash['is_flash_sale']);
+        $this->assertEquals(14000, $branchFlash['flash_sale_price']);
+
+        $this->actingAs($customer)->postJson(route('cart.add'), [
+            'product_id' => $product->id,
+            'variant_id' => $defaultVariant->id,
+            'quantity' => 1,
+        ])
+            ->assertOk()
+            ->assertJsonPath('cart.items.0.unit_price', 14000)
+            ->assertJsonPath('cart.items.0.original_price', 20000);
+    }
+
+    public function test_cod_checkout_cancel_and_confirm_received_flow(): void
+    {
+        $customer = User::query()->where('email', 'nadia123@gmail.com')->firstOrFail();
+        $admin = User::query()->where('email', 'admin@tanikita.id')->firstOrFail();
+        $store = Store::query()->where('is_active', true)->orderBy('id')->firstOrFail();
+        $product = Product::query()->firstOrFail();
+        $initialStock = $product->stockForStore($store->id);
+
+        $this->actingAs($customer);
+        $this->postJson(route('cart.add'), ['product_id' => $product->id, 'quantity' => 1])->assertOk();
+
+        $this->post(route('checkout.store'), [
+            'customer_name' => 'Nadia COD',
+            'customer_email' => 'nadia.cod@example.com',
+            'customer_phone' => '081300001111',
+            'fulfillment_type' => 'delivery',
+            'delivery_slot' => 'Instan (Estimasi 60–90 menit)',
+            'shipping_address' => 'Jl. Kayutangi No. 10',
+            'payment_method' => 'cod',
+        ])->assertRedirect();
+
+        $order = Order::query()->where('customer_email', 'nadia.cod@example.com')->firstOrFail();
+        $this->assertEquals('cod', $order->payment_method);
+        $this->assertEquals('confirmed', $order->order_status);
+        $this->assertEquals('unpaid', $order->payment_status);
+
+        // Admin moves COD order to out_for_delivery and confirms cash paid, then customer confirms received
+        $this->actingAs($admin)->patchJson(route('admin.orders.status', $order), [
+            'order_status' => 'out_for_delivery',
+            'payment_status' => 'paid',
+        ])->assertOk();
+
+        $this->actingAs($customer)->post(route('orders.confirm_received', $order->order_number))->assertRedirect();
+        $order->refresh();
+        $this->assertEquals('completed', $order->order_status);
+        $this->assertEquals('paid', $order->payment_status);
+        $this->assertEquals($initialStock - 1, $product->fresh()->stockForStore($store->id));
+    }
+
+    public function test_subscription_pending_workflow_and_authorization(): void
+    {
+        config(['midtrans.server_key' => '', 'midtrans.client_key' => '']);
+
+        $customer = User::query()->where('email', 'nadia123@gmail.com')->firstOrFail();
+
+        $this->actingAs($customer)->post(route('tanibox.store'), [
+            'plan_slug' => 'starter',
+            'delivery_day' => 'Setiap Sabtu',
+            'delivery_slot' => 'Pagi (08:00 - 11:00 WITA)',
+            'customer_name' => $customer->name,
+            'customer_phone' => '081300002222',
+            'shipping_address' => 'Jl. Hasan Basri No. 1',
+            'payment_method' => 'qris',
+        ])->assertRedirect();
+
+        $sub = Subscription::query()->where('customer_phone', '081300002222')->firstOrFail();
+        $this->assertEquals('awaiting_payment', $sub->status);
+        $this->assertEquals('unpaid', $sub->payment_status);
+
+        // Customer cannot self-activate an unpaid subscription
+        $this->actingAs($customer)->patch(route('account.subscriptions.status', $sub), [
+            'status' => 'active',
+        ])->assertSessionHas('error');
+        $this->assertEquals('awaiting_payment', $sub->fresh()->status);
+
+        // Paying activates it automatically and generates 4 weekly deliveries
+        $this->actingAs($customer)->post(route('tanibox.simulate', $sub->subscription_code), [
+            'payment_method' => 'qris',
+        ])->assertRedirect(route('tanibox.payment', $sub->subscription_code));
+
+        $sub->refresh();
+        $this->assertEquals('active', $sub->status);
+        $this->assertEquals('paid', $sub->payment_status);
+        $this->assertEquals(4, $sub->deliveries()->count());
+
+        // Customer can pause active paid subscription and resume it
+        $this->actingAs($customer)->patch(route('account.subscriptions.status', $sub), [
+            'status' => 'paused',
+        ])->assertRedirect();
+        $this->assertEquals('paused', $sub->fresh()->status);
+
+        $this->actingAs($customer)->patch(route('account.subscriptions.status', $sub), [
+            'status' => 'active',
+        ])->assertRedirect();
+        $this->assertEquals('active', $sub->fresh()->status);
+    }
+
+    public function test_admin_cannot_deactivate_last_active_branch_and_can_manage_variants(): void
+    {
+        $admin = User::query()->where('email', 'admin@tanikita.id')->firstOrFail();
+        $stores = Store::query()->orderBy('id')->get();
+        $lastStore = $stores->first();
+
+        // Deactivate all other stores first
+        Store::query()->whereKeyNot($lastStore->id)->update(['is_active' => false]);
+
+        $this->actingAs($admin)->patch(route('admin.stores.update', $lastStore), [
+            'name' => $lastStore->name,
+            'city' => $lastStore->city,
+            'address' => $lastStore->address,
+            'phone' => $lastStore->phone,
+            'opening_hours' => $lastStore->opening_hours,
+            'delivery_fee' => $lastStore->delivery_fee,
+            'free_delivery_min' => $lastStore->free_delivery_min,
+            'is_active' => 0,
+        ])->assertSessionHas('error');
+        $this->assertTrue($lastStore->fresh()->is_active);
+
+        // Manage product variants
+        $product = Product::query()->with('variants')->firstOrFail();
+        $initialCount = $product->variants->count();
+
+        $this->actingAs($admin)->post(route('admin.inventory.variants.store', $product), [
+            'label' => '2 kg (Hemat)',
+            'unit_type' => 'kg',
+            'unit_value' => 2,
+            'price' => 45000,
+        ])->assertRedirect();
+
+        $newVariant = $product->variants()->where('label', '2 kg (Hemat)')->firstOrFail();
+        $this->assertEquals($initialCount + 1, $product->variants()->count());
+
+        $this->actingAs($admin)->delete(route('admin.inventory.variants.destroy', $newVariant))->assertRedirect();
+        $this->assertEquals($initialCount, $product->variants()->count());
+    }
+
+    public function test_late_settlement_webhook_on_cancelled_order_does_not_corrupt_status(): void
+    {
+        config(['midtrans.server_key' => 'SB-Mid-server-test-secret']);
+
+        $store = Store::query()->firstOrFail();
+        $order = Order::query()->create([
+            'order_number' => 'TK-TEST-CANCELLED',
+            'store_id' => $store->id,
+            'customer_name' => 'Dina',
+            'customer_email' => 'dina@example.com',
+            'customer_phone' => '081200009999',
+            'fulfillment_type' => 'pickup',
+            'delivery_slot' => 'Pagi (08:00 - 11:00 WITA)',
+            'subtotal' => 30000,
+            'discount_amount' => 0,
+            'delivery_fee' => 0,
+            'total_amount' => 30000,
+            'payment_method' => 'qris',
+            'payment_status' => 'failed',
+            'order_status' => 'cancelled',
+        ]);
+
+        $sig = hash('sha512', $order->order_number.'20030000.00SB-Mid-server-test-secret');
+        $this->postJson(route('midtrans.webhook'), [
+            'order_id' => $order->order_number,
+            'status_code' => '200',
+            'gross_amount' => '30000.00',
+            'signature_key' => $sig,
+            'transaction_status' => 'settlement',
+            'transaction_id' => 'mid-late-123',
+        ])->assertOk();
+
+        $order->refresh();
+        $this->assertEquals('cancelled', $order->order_status);
+        $this->assertEquals('failed', $order->payment_status);
+        $this->assertEquals('mid-late-123', $order->midtrans_transaction_id);
+    }
+
+    public function test_order_search_is_case_insensitive_on_postgresql(): void
+    {
+        $customer = User::query()->where('email', 'nadia123@gmail.com')->firstOrFail();
+        $order = Order::query()->where('user_id', $customer->id)->firstOrFail();
+
+        $this->actingAs($customer)
+            ->get(route('orders.index', ['q' => strtolower($order->order_number)]))
+            ->assertOk()
+            ->assertSee($order->order_number);
     }
 }

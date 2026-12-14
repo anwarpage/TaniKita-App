@@ -1,6 +1,6 @@
 # TaniKita — Omnichannel Fresh Store & Kebutuhan Dapur
 
-Aplikasi web **Laravel 13 + Blade + Tailwind CSS + Alpine.js + MySQL + Midtrans (QRIS/VA/E-Wallet)** dengan konsep *Neighborhood Fresh Minimarket + Online Store* (terinspirasi dari Segari & Blibli Ranch Market).
+Aplikasi web **Laravel 13 + Blade + Tailwind CSS + Alpine.js + PostgreSQL + Midtrans (QRIS/VA/E-Wallet)** dengan konsep *Neighborhood Fresh Minimarket + Online Store* (terinspirasi dari Segari & Blibli Ranch Market).
 
 ## Fitur Utama
 - **Multi-Cabang Omnichannel:** Pilih cabang TaniKita Store terdekat (stok & ongkir menyesuaikan cabang).
@@ -11,19 +11,18 @@ Aplikasi web **Laravel 13 + Blade + Tailwind CSS + Alpine.js + MySQL + Midtrans 
 - **Kotak Panen Mingguan:** Paket langganan bahan segar rutin.
 - **Dashboard Admin Store (`/admin`):** Pantau omzet, proses status pesanan, atur stok per cabang & toggle Tebus Segar Sore, serta tambah produk baru.
 
-## Cara Menjalankan di Lokal (Laragon / XAMPP)
+## Cara Menjalankan di Lokal (PostgreSQL)
 
-1. **Aktifkan MySQL** di Laragon/XAMPP lalu buat database `tanikita`.
+1. **Aktifkan PostgreSQL** lalu buat database `tanikita` (dan `tanikita_test` untuk menjalankan PHPUnit).
 2. **Atur file `.env`**:
    ```env
-   DB_CONNECTION=mysql
+   DB_CONNECTION=pgsql
    DB_HOST=127.0.0.1
-   DB_PORT=3306
+   DB_PORT=5432
    DB_DATABASE=tanikita
-   DB_USERNAME=root
+   DB_USERNAME=postgres
    DB_PASSWORD=
    ```
-   *(Secara default saat ini `.env` diarahkan ke SQLite agar bisa langsung dicoba bahkan sebelum MySQL dinyalakan.)*
 3. **Isi API Key Midtrans Sandbox** (dari [dashboard.sandbox.midtrans.com](https://dashboard.sandbox.midtrans.com)):
    ```env
    MIDTRANS_MERCHANT_ID=Gxxxxxxxxx

@@ -12,6 +12,9 @@ class StoreProductStock extends Model
         'product_id',
         'stock',
         'is_available',
+        'price',
+        'is_flash_sale',
+        'flash_sale_price',
     ];
 
     protected function casts(): array
@@ -19,6 +22,9 @@ class StoreProductStock extends Model
         return [
             'stock' => 'integer',
             'is_available' => 'boolean',
+            'price' => 'integer',
+            'is_flash_sale' => 'boolean',
+            'flash_sale_price' => 'integer',
         ];
     }
 

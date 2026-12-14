@@ -9,8 +9,9 @@
                 <h1 class="text-2xl font-extrabold text-gray-900">Riwayat Pembelian &amp; Pelacakan</h1>
                 <p class="text-sm text-gray-500 mt-0.5">Pantau status pembayaran, proses penyiapan toko, dan pengantaran kurir Anda.</p>
             </div>
-            <a href="{{ route('account.index') }}" class="px-4 py-2 rounded-xl border border-gray-300 text-xs font-bold text-gray-700 hover:bg-gray-50">
-                ← Pengaturan Akun
+            <a href="{{ route('account.index') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-gray-300 text-xs font-bold text-gray-700 hover:bg-gray-50">
+                <x-lucide-arrow-left class="w-3.5 h-3.5" />
+                <span>Pengaturan Akun</span>
             </a>
         </div>
 

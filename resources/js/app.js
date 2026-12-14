@@ -2,6 +2,49 @@ import Alpine from 'alpinejs';
 
 window.Alpine = Alpine;
 
+window.formatRupiah = function formatRupiah(n) {
+    return 'Rp ' + new Intl.NumberFormat('id-ID').format(Number(n || 0));
+};
+
+window.downloadInvoiceElementAsJpg = async function (...args) {
+    const { downloadInvoiceElementAsJpg } = await import('./invoice-export');
+
+    return downloadInvoiceElementAsJpg(...args);
+};
+
+window.openMidtransSnap = function openMidtransSnap(snapToken, syncUrl, redirectUrl = null) {
+    const finishSync = async () => {
+        try {
+            await fetch(syncUrl, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken(),
+                },
+            });
+        } catch (e) {}
+
+        if (redirectUrl) {
+            window.location.href = redirectUrl;
+        } else {
+            window.location.reload();
+        }
+    };
+
+    window.snap.pay(snapToken, {
+        onSuccess: () => finishSync(),
+        onPending: () => finishSync(),
+        onClose: () => finishSync(),
+        onError: () => {
+            if (redirectUrl) {
+                window.location.href = redirectUrl;
+            } else {
+                alert('Pembayaran gagal, silakan coba lagi.');
+            }
+        },
+    });
+};
+
 function csrfToken() {
     return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 }
@@ -52,10 +95,15 @@ document.addEventListener('alpine:init', () => {
         items: [...(initial.items || [])],
         fulfillment: localStorage.getItem('tanikita_fulfillment') || 'delivery',
         isAuthenticated: Boolean(window.__TANIKITA_AUTH__),
+        isStaff: Boolean(window.__TANIKITA_STAFF__),
         drawerOpen: false,
         authModalOpen: false,
 
         requireAuth() {
+            if (this.isStaff) {
+                Alpine.store('toast').show('Akun tim internal/admin tidak dapat berbelanja di katalog utama.');
+                return false;
+            }
             if (!this.isAuthenticated) {
                 this.authModalOpen = true;
                 return false;
@@ -101,7 +149,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         rupiah(n) {
-            return 'Rp ' + new Intl.NumberFormat('id-ID').format(Number(n || 0));
+            return window.formatRupiah(n);
         },
 
         formatMeasurement(qty, unitType, unitValue, fallbackLabel = '') {
@@ -158,6 +206,25 @@ document.addEventListener('alpine:init', () => {
             this.total = cart.total;
             this.quantities = { ...(cart.quantities || {}) };
             this.items = [...(cart.items || [])];
+        },
+
+        async sync() {
+            if (!this.isAuthenticated || this.isStaff) return;
+
+            try {
+                const res = await fetch('/keranjang/state', {
+                    headers: { 'Accept': 'application/json' },
+                    cache: 'no-store',
+                    credentials: 'same-origin',
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data.ok && data.cart) {
+                    this.applyPayload(data.cart);
+                }
+            } catch (e) {
+                console.error(e);
+            }
         },
 
         async add(productId, qty = 1, variantId = null) {
@@ -315,3 +382,10 @@ document.addEventListener('alpine:init', () => {
 });
 
 Alpine.start();
+
+window.addEventListener('pageshow', (event) => {
+    const navType = performance.getEntriesByType?.('navigation')?.[0]?.type;
+    if (event.persisted || navType === 'back_forward') {
+        Alpine.store('cart')?.sync();
+    }
+});

@@ -11,9 +11,14 @@ class Store extends Model
         'name',
         'slug',
         'city',
+        'region',
         'address',
         'phone',
         'opening_hours',
+        'latitude',
+        'longitude',
+        'coverage_radius_km',
+        'is_hub',
         'delivery_fee',
         'free_delivery_min',
         'is_active',
@@ -23,14 +28,23 @@ class Store extends Model
     {
         return [
             'is_active' => 'boolean',
+            'is_hub' => 'boolean',
+            'latitude' => 'float',
+            'longitude' => 'float',
+            'coverage_radius_km' => 'integer',
             'delivery_fee' => 'integer',
             'free_delivery_min' => 'integer',
         ];
     }
 
-    public function productStocks(): HasMany
+    public function deliveryZones(): HasMany
     {
-        return $this->hasMany(StoreProductStock::class);
+        return $this->hasMany(StoreDeliveryZone::class)->orderBy('min_distance_km');
+    }
+
+    public function activeDeliveryZones(): HasMany
+    {
+        return $this->deliveryZones()->where('is_active', true);
     }
 
     public function orders(): HasMany

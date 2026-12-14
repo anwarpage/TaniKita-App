@@ -101,8 +101,8 @@ class AccountController extends Controller
 
         if ($search !== '') {
             $query->where(function ($q) use ($search): void {
-                $q->where('order_number', 'like', "%{$search}%")
-                    ->orWhereHas('items', fn ($iq) => $iq->where('product_name', 'like', "%{$search}%"));
+                $q->whereLike('order_number', "%{$search}%")
+                    ->orWhereHas('items', fn ($iq) => $iq->whereLike('product_name', "%{$search}%"));
             });
         }
 
@@ -114,7 +114,7 @@ class AccountController extends Controller
     public function subscriptions(Request $request): View
     {
         $subscriptions = Subscription::query()
-            ->with('store')
+            ->with(['store', 'deliveries'])
             ->where('user_id', $request->user()->id)
             ->latest()
             ->get();
@@ -124,14 +124,22 @@ class AccountController extends Controller
 
     public function updateSubscriptionStatus(Request $request, Subscription $subscription): RedirectResponse
     {
-        abort_unless($subscription->user_id === $request->user()->id || $request->user()->isAdmin(), 403);
+        abort_unless($subscription->user_id === $request->user()->id, 403);
 
         $validated = $request->validate([
             'status' => ['required', 'in:active,paused,cancelled'],
         ]);
 
+        if ($validated['status'] === 'active' && ($subscription->status !== 'paused' || ! $subscription->isPaid())) {
+            return back()->with('error', 'Langganan TaniBox harus dibayar lunas terlebih dahulu sebelum aktif.');
+        }
+
+        if ($validated['status'] === 'paused' && $subscription->status !== 'active') {
+            return back()->with('error', 'Hanya langganan TaniBox aktif yang dapat dijeda.');
+        }
+
         $subscription->update(['status' => $validated['status']]);
 
-        return back()->with('success', 'Status langganan Kotak Panen berhasil diperbarui.');
+        return back()->with('success', 'Status langganan TaniBox berhasil diperbarui.');
     }
 }

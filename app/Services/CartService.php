@@ -231,7 +231,7 @@ class CartService
         }
 
         $products = Product::query()
-            ->with(['category', 'storeStocks', 'variants'])
+            ->with(['category', 'variants', 'storeStocks' => fn ($q) => $store ? $q->where('store_id', $store->id) : $q->whereRaw('1 = 0')])
             ->whereIn('id', array_unique($productIds))
             ->where('is_active', true)
             ->get()
@@ -263,17 +263,19 @@ class CartService
             $key = self::makeKey($product->id, $resolvedVariantId);
 
             $availableStock = $store ? $product->stockForStore($store->id) : 0;
+            $clientVariants = $product->variantsForClient($store?->id);
+            $matchedVariant = $variant
+                ? collect($clientVariants)->firstWhere('id', $variant->id)
+                : ($clientVariants[0] ?? null);
 
             if ($variant) {
-                $originalPrice = $variant->price;
-                $effectivePrice = ($product->is_flash_sale && $variant->flash_sale_price && $variant->flash_sale_price < $variant->price)
-                    ? $variant->flash_sale_price
-                    : $variant->price;
+                $originalPrice = (int) ($matchedVariant['price'] ?? $variant->price);
+                $effectivePrice = (int) ($matchedVariant['effective_price'] ?? $originalPrice);
                 $unitLabel = $variant->label;
                 $totalMeasurement = $variant->formatTotalMeasurement($qty);
             } else {
-                $originalPrice = $product->price;
-                $effectivePrice = $product->effective_price;
+                $originalPrice = (int) ($matchedVariant['price'] ?? $product->priceForStore($store?->id));
+                $effectivePrice = (int) ($matchedVariant['effective_price'] ?? $originalPrice);
                 $unitLabel = $product->unit;
                 $totalMeasurement = "{$qty} × {$product->unit}";
             }

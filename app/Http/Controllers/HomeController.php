@@ -4,8 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
-use App\Models\Subscription;
+use App\Models\Store;
 use App\Services\StoreContext;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,38 +23,42 @@ class HomeController extends Controller
         $store = $this->storeContext->current();
 
         $categories = Category::query()
-            ->withCount(['products' => fn ($q) => $q->where('is_active', true)])
+            ->withCount(['products' => fn ($q) => $q->where('is_active', true)->when($store, fn ($pq) => $pq->soldInStore($store->id))])
             ->orderBy('sort_order')
             ->get();
 
+        $stockScope = fn ($q) => $store ? $q->where('store_id', $store->id) : $q->whereRaw('1 = 0');
+
         $flashSaleProducts = Product::query()
-            ->with(['category', 'storeStocks', 'variants'])
+            ->with(['category', 'variants', 'storeStocks' => $stockScope])
             ->where('is_active', true)
-            ->where('is_flash_sale', true)
-            ->whereNotNull('flash_sale_price')
-            ->limit(4)
+            ->when($store, fn ($q) => $q->soldInStore($store->id))
+            ->flashSaleForStore($store?->id)
+            ->limit(5)
             ->get();
 
         $shownIds = $flashSaleProducts->pluck('id')->all();
 
         $dailyNeedsProducts = Product::query()
-            ->with(['category', 'storeStocks', 'variants'])
+            ->with(['category', 'variants', 'storeStocks' => $stockScope])
             ->where('is_active', true)
+            ->when($store, fn ($q) => $q->soldInStore($store->id))
             ->whereNotIn('id', $shownIds)
             ->whereHas('category', fn ($q) => $q->where('layer', 'daily_needs'))
             ->orderByDesc('is_featured')
-            ->limit(8)
+            ->limit(10)
             ->get();
 
         $shownIds = array_merge($shownIds, $dailyNeedsProducts->pluck('id')->all());
 
         $freshProducts = Product::query()
-            ->with(['category', 'storeStocks', 'variants'])
+            ->with(['category', 'variants', 'storeStocks' => $stockScope])
             ->where('is_active', true)
+            ->when($store, fn ($q) => $q->soldInStore($store->id))
             ->whereNotIn('id', $shownIds)
             ->whereHas('category', fn ($q) => $q->whereIn('layer', ['fresh', 'value_added']))
             ->orderByDesc('is_featured')
-            ->limit(8)
+            ->limit(10)
             ->get();
 
         return view('home', compact(
@@ -65,7 +70,7 @@ class HomeController extends Controller
         ));
     }
 
-    public function searchSuggest(Request $request)
+    public function searchSuggest(Request $request): JsonResponse
     {
         $q = trim((string) $request->query('q'));
         if (mb_strlen($q) < 2) {
@@ -74,27 +79,34 @@ class HomeController extends Controller
 
         $store = $this->storeContext->current();
         $products = Product::query()
-            ->with('storeStocks')
+            ->with(['variants', 'storeStocks' => fn ($q) => $store ? $q->where('store_id', $store->id) : $q->whereRaw('1 = 0')])
             ->where('is_active', true)
-            ->where(function ($query) use ($q) {
-                $query->where('name', 'like', "%{$q}%")
-                    ->orWhere('origin', 'like', "%{$q}%")
-                    ->orWhere('short_description', 'like', "%{$q}%");
+            ->when($store, fn ($q) => $q->soldInStore($store->id))
+            ->where(function ($query) use ($q): void {
+                $query->whereLike('name', "%{$q}%")
+                    ->orWhereLike('origin', "%{$q}%")
+                    ->orWhereLike('short_description', "%{$q}%");
             })
             ->limit(6)
             ->get();
 
         return response()->json([
-            'items' => $products->map(fn (Product $p) => [
-                'id' => $p->id,
-                'name' => $p->name,
-                'slug' => $p->slug,
-                'unit' => $p->unit,
-                'price' => $p->effective_price,
-                'original_price' => $p->price,
-                'image' => asset($p->image ?? 'images/products/tomat.webp'),
-                'stock' => $store ? $p->stockForStore($store->id) : 0,
-            ])->values(),
+            'items' => $products->map(function (Product $p) use ($store): array {
+                $variants = $p->variantsForClient($store?->id);
+                $defaultVariant = collect($variants)->firstWhere('is_default', true) ?? $variants[0];
+
+                return [
+                    'id' => $p->id,
+                    'variant_id' => (int) ($defaultVariant['id'] ?? 0),
+                    'name' => $p->name,
+                    'slug' => $p->slug,
+                    'unit' => (string) ($defaultVariant['label'] ?? $p->unit),
+                    'price' => (int) ($defaultVariant['effective_price'] ?? $p->effective_price),
+                    'original_price' => (int) ($defaultVariant['price'] ?? $p->price),
+                    'image' => asset($p->image ?? 'images/products/tomat.webp'),
+                    'stock' => $store ? $p->stockForStore($store->id) : 0,
+                ];
+            })->values(),
         ]);
     }
 
@@ -102,19 +114,20 @@ class HomeController extends Controller
     {
         $store = $this->storeContext->current();
         $categories = Category::query()
-            ->withCount(['products' => fn ($q) => $q->where('is_active', true)])
+            ->withCount(['products' => fn ($q) => $q->where('is_active', true)->when($store, fn ($pq) => $pq->soldInStore($store->id))])
             ->orderBy('sort_order')
             ->get();
 
         $query = Product::query()
-            ->with(['category', 'storeStocks', 'variants'])
-            ->where('is_active', true);
+            ->with(['category', 'variants', 'storeStocks' => fn ($q) => $store ? $q->where('store_id', $store->id) : $q->whereRaw('1 = 0')])
+            ->where('is_active', true)
+            ->when($store, fn ($q) => $q->soldInStore($store->id));
 
         if ($search = trim((string) $request->query('q'))) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('origin', 'like', "%{$search}%")
-                    ->orWhere('short_description', 'like', "%{$search}%");
+            $query->where(function ($q) use ($search): void {
+                $q->whereLike('name', "%{$search}%")
+                    ->orWhereLike('origin', "%{$search}%")
+                    ->orWhereLike('short_description', "%{$search}%");
             });
         }
 
@@ -127,17 +140,17 @@ class HomeController extends Controller
         }
 
         if ($request->boolean('flash_sale')) {
-            $query->where('is_flash_sale', true)->whereNotNull('flash_sale_price');
+            $query->flashSaleForStore($store?->id);
         }
 
         match ($request->query('urut')) {
-            'termurah' => $query->orderByRaw('COALESCE(CASE WHEN is_flash_sale = 1 THEN flash_sale_price END, price) ASC'),
-            'termahal' => $query->orderByRaw('COALESCE(CASE WHEN is_flash_sale = 1 THEN flash_sale_price END, price) DESC'),
+            'termurah' => $query->orderByRaw('COALESCE(CASE WHEN is_flash_sale = TRUE THEN flash_sale_price END, price) ASC'),
+            'termahal' => $query->orderByRaw('COALESCE(CASE WHEN is_flash_sale = TRUE THEN flash_sale_price END, price) DESC'),
             'terbaru' => $query->latest(),
             default => $query->orderByDesc('is_flash_sale')->orderByDesc('is_featured')->orderBy('name'),
         };
 
-        $products = $query->paginate(12)->withQueryString();
+        $products = $query->paginate(15)->withQueryString();
 
         return view('catalog', compact('store', 'categories', 'products'));
     }
@@ -152,15 +165,75 @@ class HomeController extends Controller
             ->where('is_active', true)
             ->firstOrFail();
 
+        $isSoldInCurrentStore = $store ? $product->isSoldInStore($store->id) : false;
+        $currentStock = $store ? $product->stockForStore($store->id) : 0;
+
+        $alternativeStores = collect();
+        if (! $isSoldInCurrentStore || $currentStock <= 0) {
+            $alternativeStores = $product->storeStocks
+                ->filter(function ($stockRow) use ($store): bool {
+                    return $stockRow->is_available
+                        && $stockRow->stock > 0
+                        && $stockRow->store
+                        && $stockRow->store->is_active
+                        && (! $store || $stockRow->store_id !== $store->id);
+                })
+                ->map(function ($stockRow) use ($store, $product): array {
+                    $altStore = $stockRow->store;
+                    $distanceKm = ($store && $store->latitude !== null && $store->longitude !== null && $altStore->latitude !== null && $altStore->longitude !== null)
+                        ? $this->haversineKm($store->latitude, $store->longitude, $altStore->latitude, $altStore->longitude)
+                        : null;
+
+                    $altVariants = $product->variantsForClient($altStore->id);
+                    $altDefault = collect($altVariants)->firstWhere('is_default', true) ?? $altVariants[0];
+
+                    return [
+                        'store' => $altStore,
+                        'stock' => $stockRow->stock,
+                        'price' => (int) ($altDefault['effective_price'] ?? $product->priceForStore($altStore->id)),
+                        'distance_km' => $distanceKm,
+                    ];
+                })
+                ->sortBy(fn (array $entry): float => $entry['distance_km'] ?? 999999.0)
+                ->take(3)
+                ->values();
+        }
+
         $relatedProducts = Product::query()
-            ->with(['category', 'storeStocks', 'variants'])
+            ->with(['category', 'variants', 'storeStocks' => fn ($q) => $store ? $q->where('store_id', $store->id) : $q->whereRaw('1 = 0')])
             ->where('category_id', $product->category_id)
             ->where('id', '!=', $product->id)
             ->where('is_active', true)
-            ->limit(4)
+            ->when($store, fn ($q) => $q->soldInStore($store->id))
+            ->limit(5)
             ->get();
 
-        return view('product-detail', compact('store', 'product', 'relatedProducts'));
+        return view('product-detail', compact('store', 'product', 'relatedProducts', 'isSoldInCurrentStore', 'alternativeStores'));
+    }
+
+    private function haversineKm(float $lat1, float $lon1, float $lat2, float $lon2): float
+    {
+        $earthRadiusKm = 6371.0;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLon = deg2rad($lon2 - $lon1);
+        $a = sin($dLat / 2) ** 2 + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLon / 2) ** 2;
+
+        return round(2 * $earthRadiusKm * asin(min(1.0, sqrt($a))), 1);
+    }
+
+    public function stores(): View
+    {
+        $activeStore = $this->storeContext->current();
+        $stores = Store::query()
+            ->with('activeDeliveryZones')
+            ->where('is_active', true)
+            ->orderByDesc('is_hub')
+            ->orderBy('id')
+            ->get();
+
+        $regions = $stores->pluck('region')->filter()->unique()->values();
+
+        return view('stores', compact('activeStore', 'stores', 'regions'));
     }
 
     public function switchStore(Request $request): RedirectResponse
@@ -175,75 +248,5 @@ class HomeController extends Controller
         }
 
         return back()->with('success', "Cabang aktif diganti ke {$store->name}.");
-    }
-
-    public function subscriptions(): View
-    {
-        $plans = [
-            [
-                'slug' => 'hemat',
-                'name' => 'Kotak Panen Hemat',
-                'subtitle' => 'Cocok untuk anak kos & pasangan muda (1–2 orang)',
-                'price' => 89000,
-                'items' => ['4 jenis sayur segar harian', '2 buah pilihan lokal', '1 paket bumbu dapur lengkap', 'Gratis ongkir dari cabang terdekat'],
-                'badge' => 'Paling Praktis',
-            ],
-            [
-                'slug' => 'keluarga',
-                'name' => 'Kotak Panen Keluarga',
-                'subtitle' => 'Paling laris untuk keluarga 3–5 orang',
-                'price' => 149000,
-                'items' => ['6 jenis sayur segar + 1 paket Siap Masak', '3 jenis buah segar Grade A', 'Bumbu dapur & rempah lengkap', 'Prioritas pengiriman pagi hari + Gratis Ongkir'],
-                'badge' => 'Terlaris',
-            ],
-            [
-                'slug' => 'komplit',
-                'name' => 'Kotak Panen Komplit + Beras',
-                'subtitle' => 'Stok dapur & bahan segar mingguan sekali beres',
-                'price' => 239000,
-                'items' => ['Semua isi Kotak Panen Keluarga', 'Beras TaniKita Anjir Muara 5 kg', '1 box buah potong segar siap santap', 'Gratis Ongkir + Jaminan Ganti Baru'],
-                'badge' => 'Paling Hemat',
-            ],
-        ];
-
-        return view('subscriptions', compact('plans'));
-    }
-
-    public function storeSubscription(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'plan_slug' => ['required', 'in:hemat,keluarga,komplit'],
-            'delivery_day' => ['required', 'string', 'max:30'],
-            'customer_name' => ['required', 'string', 'max:120'],
-            'customer_phone' => ['required', 'string', 'max:30'],
-            'shipping_address' => ['required', 'string', 'max:500'],
-        ]);
-
-        $planMap = [
-            'hemat' => ['name' => 'Kotak Panen Hemat', 'price' => 89000],
-            'keluarga' => ['name' => 'Kotak Panen Keluarga', 'price' => 149000],
-            'komplit' => ['name' => 'Kotak Panen Komplit + Beras', 'price' => 239000],
-        ];
-
-        $store = $this->storeContext->current();
-        if (! $store) {
-            return back()->with('error', 'Cabang TaniKita sedang tidak tersedia.');
-        }
-        $plan = $planMap[$validated['plan_slug']];
-
-        Subscription::query()->create([
-            'user_id' => $request->user()?->id,
-            'store_id' => $store->id,
-            'plan_name' => $plan['name'],
-            'plan_slug' => $validated['plan_slug'],
-            'price_per_week' => $plan['price'],
-            'delivery_day' => $validated['delivery_day'],
-            'customer_name' => $validated['customer_name'],
-            'customer_phone' => $validated['customer_phone'],
-            'shipping_address' => $validated['shipping_address'],
-            'status' => 'pending',
-        ]);
-
-        return back()->with('success', "Langganan {$plan['name']} berhasil didaftarkan! Tim {$store->name} akan menghubungi Anda via WhatsApp.");
     }
 }
