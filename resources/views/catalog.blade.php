@@ -5,18 +5,6 @@
 @section('content')
     @php
         $activeCategory = $categories->firstWhere('slug', request('kategori'));
-        $categoryThumbs = [
-            'sayuran' => 'images/products/bayam.webp',
-            'buah-buahan' => 'images/products/apel.webp',
-            'daging-unggas' => 'images/products/daging-sapi.jpg',
-            'ikan-seafood' => 'images/products/udang-vaname.jpg',
-            'telur-tahu-tempe' => 'images/products/telur-omega.jpg',
-            'bumbu-rempah' => 'images/products/cabai-rawit.jpg',
-            'susu-olahan' => 'images/products/ultramilk-uht.jpg',
-            'sembako-minyak' => 'images/products/bimoli-pouch.jpg',
-            'beras-biji' => 'images/products/beras-sak.jpg',
-            'siap-masak-umkm' => 'images/products/paket-sop.jpg',
-        ];
     @endphp
 
     <section class="bg-[#F6F7F5] min-h-[75vh] py-6 sm:py-9">
@@ -66,17 +54,30 @@
                         @foreach($categories as $category)
                             @php
                                 $isActive = request('kategori') === $category->slug;
+                                $thumbnailPath = $category->thumbnailPath();
                             @endphp
                             <a
                                 href="{{ route('catalog', ['kategori' => $category->slug]) }}"
                                 class="flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl text-[13px] transition-colors {{ $isActive ? 'bg-[#EFF8F3] text-[#135031] font-extrabold' : 'text-[#171A18] font-semibold hover:bg-[#F6F7F5]' }}"
                             >
                                 <span class="flex items-center gap-2.5 min-w-0">
-                                    <img
-                                        src="{{ asset($categoryThumbs[$category->slug] ?? 'images/products/tomat.webp') }}"
-                                        alt=""
-                                        class="w-8 h-8 rounded-full object-cover bg-[#F6F7F5] border border-[#171A18]/8 shrink-0"
-                                    >
+                                    <span class="w-8 h-8 rounded-full overflow-hidden {{ $category->tintClass() }} border border-[#171A18]/8 shrink-0 flex items-center justify-center">
+                                        @if($thumbnailPath)
+                                            <img
+                                                src="{{ asset($thumbnailPath) }}"
+                                                alt=""
+                                                loading="lazy"
+                                                decoding="async"
+                                                class="w-full h-full object-cover object-center"
+                                            >
+                                        @elseif($category->layer === 'fresh')
+                                            <x-lucide-leaf class="w-4 h-4 text-[#1B6B42]" />
+                                        @elseif($category->layer === 'value_added')
+                                            <x-lucide-utensils class="w-4 h-4 text-[#1B6B42]" />
+                                        @else
+                                            <x-lucide-shopping-basket class="w-4 h-4 text-[#1B6B42]" />
+                                        @endif
+                                    </span>
                                     <span class="truncate">{{ $category->name }}</span>
                                 </span>
                                 <span class="text-[12px] {{ $isActive ? 'text-[#1B6B42] font-bold' : 'text-[#58605B]' }} shrink-0">{{ $category->products_count }}</span>

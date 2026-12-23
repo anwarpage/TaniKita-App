@@ -22,10 +22,13 @@ class HomeController extends Controller
     {
         $store = $this->storeContext->current();
 
-        $categories = Category::query()
-            ->withCount(['products' => fn ($q) => $q->where('is_active', true)->when($store, fn ($pq) => $pq->soldInStore($store->id))])
-            ->orderBy('sort_order')
-            ->get();
+        $categories = Category::attachLatestProductThumbnails(
+            Category::query()
+                ->withCount(['products' => fn ($q) => $q->where('is_active', true)->when($store, fn ($pq) => $pq->soldInStore($store->id))])
+                ->orderBy('sort_order')
+                ->get(),
+            $store?->id
+        );
 
         $stockScope = fn ($q) => $store ? $q->where('store_id', $store->id) : $q->whereRaw('1 = 0');
 
@@ -113,10 +116,13 @@ class HomeController extends Controller
     public function catalog(Request $request): View
     {
         $store = $this->storeContext->current();
-        $categories = Category::query()
-            ->withCount(['products' => fn ($q) => $q->where('is_active', true)->when($store, fn ($pq) => $pq->soldInStore($store->id))])
-            ->orderBy('sort_order')
-            ->get();
+        $categories = Category::attachLatestProductThumbnails(
+            Category::query()
+                ->withCount(['products' => fn ($q) => $q->where('is_active', true)->when($store, fn ($pq) => $pq->soldInStore($store->id))])
+                ->orderBy('sort_order')
+                ->get(),
+            $store?->id
+        );
 
         $query = Product::query()
             ->with(['category', 'variants', 'storeStocks' => fn ($q) => $store ? $q->where('store_id', $store->id) : $q->whereRaw('1 = 0')])

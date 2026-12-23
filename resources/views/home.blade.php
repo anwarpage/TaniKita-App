@@ -4,21 +4,6 @@
 
 @section('content')
     @php
-        $categoryVisuals = [
-            'sayuran' => ['img' => 'images/products/bayam.webp', 'tint' => 'bg-[#EAF5EE]', 'short' => 'Sayuran'],
-            'buah-buahan' => ['img' => 'images/products/apel.webp', 'tint' => 'bg-[#FDF1EB]', 'short' => 'Buah'],
-            'daging-unggas' => ['img' => 'images/products/daging-sapi.jpg', 'tint' => 'bg-[#FBECEB]', 'short' => 'Daging'],
-            'ikan-seafood' => ['img' => 'images/products/udang-vaname.jpg', 'tint' => 'bg-[#EBF3FA]', 'short' => 'Seafood'],
-            'telur-tahu-tempe' => ['img' => 'images/products/telur-omega.jpg', 'tint' => 'bg-[#FBF4E4]', 'short' => 'Telur & Tahu'],
-            'bumbu-rempah' => ['img' => 'images/products/cabai-rawit.jpg', 'tint' => 'bg-[#FCEEE9]', 'short' => 'Bumbu'],
-            'susu-olahan' => ['img' => 'images/products/ultramilk-uht.jpg', 'tint' => 'bg-[#EBF4FB]', 'short' => 'Susu & Dairy'],
-            'sembako-minyak' => ['img' => 'images/products/bimoli-pouch.jpg', 'tint' => 'bg-[#FCF6E3]', 'short' => 'Sembako'],
-            'beras-biji' => ['img' => 'images/products/beras-sak.jpg', 'tint' => 'bg-[#EFF5EC]', 'short' => 'Beras'],
-            'mi-makanan-kering' => ['img' => 'images/products/indomie-goreng.jpg', 'tint' => 'bg-[#FFF3E6]', 'short' => 'Mi & Kering'],
-            'minuman-kopi-teh' => ['img' => 'images/products/kapal-api.jpg', 'tint' => 'bg-[#F3EFEA]', 'short' => 'Minuman'],
-            'siap-masak-umkm' => ['img' => 'images/products/paket-sop.jpg', 'tint' => 'bg-[#EDF6F0]', 'short' => 'Siap Masak'],
-        ];
-
         $heroSlides = [
             [
                 'badge' => 'GRATIS ONGKIR MIN. RP '.number_format(($store?->free_delivery_min ?? 100000) / 1000, 0, ',', '.').'RB',
@@ -281,21 +266,36 @@
                 </div>
             </div>
 
-            {{-- 2. Compact Quick Category Icon Rail (12 Categories — Segari / Sayurbox / KlikIndogrosir) --}}
+            {{-- 2. Compact Quick Category Icon Rail (12 Categories — Auto-sourced from Latest Product) --}}
             <div class="mt-4 bg-white rounded-2xl border border-[#171A18]/8 p-3 sm:p-4">
                 <div class="flex lg:grid lg:grid-cols-12 gap-2 overflow-x-auto no-scrollbar">
                     @foreach($categories as $category)
                         @php
-                            $vis = $categoryVisuals[$category->slug] ?? ['img' => 'images/products/tomat.webp', 'tint' => 'bg-[#F4F6F4]', 'short' => $category->name];
+                            $thumbnailPath = $category->thumbnailPath();
                         @endphp
                         <a
                             href="{{ route('catalog', ['kategori' => $category->slug]) }}"
+                            title="{{ $category->name }}"
                             class="group shrink-0 w-[72px] lg:w-auto flex flex-col items-center text-center gap-1.5 py-1 rounded-xl hover:bg-[#F6F7F5] transition-colors"
                         >
-                            <div class="w-12 h-12 rounded-full overflow-hidden {{ $vis['tint'] }} border border-[#171A18]/8">
-                                <img src="{{ asset($vis['img']) }}" alt="{{ $category->name }}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform">
+                            <div class="w-12 h-12 rounded-full overflow-hidden {{ $category->tintClass() }} border border-[#171A18]/8 flex items-center justify-center">
+                                @if($thumbnailPath)
+                                    <img
+                                        src="{{ asset($thumbnailPath) }}"
+                                        alt="{{ $category->name }}"
+                                        loading="lazy"
+                                        decoding="async"
+                                        class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform"
+                                    >
+                                @elseif($category->layer === 'fresh')
+                                    <x-lucide-leaf class="w-5 h-5 text-[#1B6B42]" />
+                                @elseif($category->layer === 'value_added')
+                                    <x-lucide-utensils class="w-5 h-5 text-[#1B6B42]" />
+                                @else
+                                    <x-lucide-shopping-basket class="w-5 h-5 text-[#1B6B42]" />
+                                @endif
                             </div>
-                            <span class="text-[11px] font-bold text-[#171A18] group-hover:text-[#1B6B42] leading-tight line-clamp-1">{{ $vis['short'] }}</span>
+                            <span class="text-[11px] font-bold text-[#171A18] group-hover:text-[#1B6B42] leading-tight line-clamp-1">{{ $category->shortLabel() }}</span>
                         </a>
                     @endforeach
                 </div>
