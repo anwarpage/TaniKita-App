@@ -376,14 +376,14 @@ class TaniKitaFlowTest extends TestCase
         $this->assertDatabaseHas('categories', ['slug' => 'susu-olahan']);
         $this->assertDatabaseHas('categories', ['slug' => 'sembako-minyak']);
 
-        $tomat = Product::query()->with('variants')->where('sku', 'TK-SYR-001')->firstOrFail();
+        $tomat = Product::query()->with('variants')->where('sku', 'TK-BMB-001')->firstOrFail();
         $tomat500g = $tomat->variants->firstWhere('label', '500 gr');
         $tomat1kg = $tomat->variants->firstWhere('label', '1 kg');
         $this->assertNotNull($tomat500g);
         $this->assertNotNull($tomat1kg);
 
-        $daging = Product::query()->with('variants')->where('sku', 'TK-DGG-001')->firstOrFail();
-        $daging250g = $daging->variants->firstWhere('label', '250 gr');
+        $daging = Product::query()->with('variants')->where('sku', 'TK-IKN-002')->firstOrFail();
+        $daging250g = $daging->variants->firstWhere('label', '250 gr / pack');
         $this->assertNotNull($daging250g);
 
         $this->actingAs($customer);
@@ -427,7 +427,7 @@ class TaniKitaFlowTest extends TestCase
         $this->assertCount(1, $order->items);
         $this->assertEquals($daging->id, $order->items[0]->product_id);
         $this->assertEquals($daging250g->id, $order->items[0]->product_variant_id);
-        $this->assertEquals('250 gr', $order->items[0]->unit);
+        $this->assertEquals('250 gr / pack', $order->items[0]->unit);
         $this->assertEquals($daging250g->price * 2, $order->subtotal);
         $this->assertEquals($dagingStockBefore - 2, $daging->fresh()->stockForStore($store->id));
 
@@ -443,7 +443,7 @@ class TaniKitaFlowTest extends TestCase
         $admin = User::query()->where('email', 'admin@tanikita.id')->firstOrFail();
         $customer = User::query()->where('email', 'nadia123@gmail.com')->firstOrFail();
         $store = Store::query()->where('is_active', true)->orderBy('id')->firstOrFail();
-        $product = Product::query()->with('variants')->where('sku', 'TK-SYR-001')->firstOrFail();
+        $product = Product::query()->with('variants')->where('sku', 'TK-BMB-001')->firstOrFail();
 
         $this->actingAs($admin)->patchJson(route('admin.inventory.stock', $product), [
             'store_id' => $store->id,

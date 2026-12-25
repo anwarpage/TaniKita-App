@@ -136,6 +136,44 @@ class StaffRbacAndIsolationTest extends TestCase
 
         $this->actingAs($warehouse)->delete(route('admin.inventory.products.destroy', $product))
             ->assertForbidden();
+        $this->actingAs($warehouse)->patch(route('admin.inventory.products.update', $product), [
+            'category_id' => $product->category_id,
+            'name' => 'Tampered Name',
+            'unit' => $product->unit,
+            'price' => 99999,
+        ])->assertForbidden();
+
+        // Branch-scoped StoreManager assigned to Store A cannot delete global product or view Store B order/invoice
+        $manager = User::query()->where('email', 'manager@tanikita.id')->firstOrFail();
+        $manager->update(['assigned_store_id' => $storeA->id]);
+
+        $this->actingAs($manager)->delete(route('admin.inventory.products.destroy', $product))
+            ->assertForbidden();
+
+        $customer = User::query()->where('email', 'nadia123@gmail.com')->firstOrFail();
+        $orderInStoreB = Order::query()->create([
+            'order_number' => 'TK-RBAC-STOREB',
+            'invoice_number' => 'INV-RBAC-STOREB',
+            'user_id' => $customer->id,
+            'store_id' => $storeB->id,
+            'order_channel' => 'retail',
+            'customer_name' => $customer->name,
+            'customer_email' => $customer->email,
+            'customer_phone' => $customer->phone,
+            'fulfillment_type' => 'pickup',
+            'delivery_service' => 'pickup',
+            'delivery_slot' => 'Ambil Sekarang',
+            'shipping_address' => $storeB->address,
+            'subtotal' => 25000,
+            'delivery_fee' => 0,
+            'total_amount' => 25000,
+            'payment_method' => 'qris',
+            'payment_status' => 'paid',
+            'order_status' => 'confirmed',
+        ]);
+
+        $this->actingAs($manager)->get(route('orders.show', $orderInStoreB->order_number))->assertForbidden();
+        $this->actingAs($manager)->get(route('orders.invoice', $orderInStoreB->order_number))->assertForbidden();
 
         // Deactivated staff cannot view customer order/invoice
         $order = Order::query()->firstOrFail();

@@ -82,4 +82,35 @@ class TaniBoxSubscriptionTest extends TestCase
         $this->assertEquals(3, $sub->fresh()->deliveries_remaining);
         $this->assertEquals('delivered', $firstDelivery->fresh()->status);
     }
+
+    public function test_tanibox_plan_page_links_to_dedicated_checkout_page(): void
+    {
+        $customer = User::query()->where('email', 'nadia123@gmail.com')->firstOrFail();
+
+        // Discovery page renders plans linking to separate checkout page without inline payment form
+        $this->get(route('tanibox.index'))
+            ->assertOk()
+            ->assertSee(route('tanibox.checkout', 'starter'), false)
+            ->assertSee(route('tanibox.checkout', 'keluarga'), false)
+            ->assertSee(route('tanibox.checkout', 'komplit'), false)
+            ->assertDontSee('name="payment_method"', false);
+
+        // Guest attempting checkout is redirected to login
+        $this->get(route('tanibox.checkout', 'keluarga'))
+            ->assertRedirect(route('login'));
+
+        // Customer sees dedicated schedule & payment checkout page
+        $this->actingAs($customer)
+            ->get(route('tanibox.checkout', 'keluarga'))
+            ->assertOk()
+            ->assertSee('Checkout Langganan TaniBox')
+            ->assertSee('TaniBox Keluarga')
+            ->assertSee('name="payment_method"', false)
+            ->assertSee(route('tanibox.store'), false);
+
+        // Invalid plan slug returns 404
+        $this->actingAs($customer)
+            ->get(route('tanibox.checkout', 'paket-tidak-ada'))
+            ->assertNotFound();
+    }
 }

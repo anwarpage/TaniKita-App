@@ -60,7 +60,7 @@ class StoreLocatorAndCatalogTest extends TestCase
         $this->assertEquals(12, Category::query()->count());
 
         $products = Product::query()->where('is_active', true)->get();
-        $this->assertGreaterThanOrEqual(65, $products->count());
+        $this->assertEquals(40, $products->count());
 
         foreach ($products as $product) {
             $this->assertNotEmpty($product->image, "Product {$product->sku} has no image path.");

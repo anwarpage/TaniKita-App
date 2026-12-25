@@ -8,6 +8,7 @@ use App\Models\Store;
 use App\Models\StoreDeliveryZone;
 use App\Models\StoreProductStock;
 use App\Models\User;
+use App\Services\FulfillmentService;
 use App\Services\MidtransService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -34,7 +35,7 @@ class FulfillmentAndCheckoutTest extends TestCase
             ->orderByDesc('delivery_fee')
             ->firstOrFail();
 
-        $product = Product::query()->where('sku', 'TK-SYR-002')->firstOrFail();
+        $product = Product::query()->where('sku', 'TK-VYFKFT')->firstOrFail();
         StoreProductStock::query()
             ->where('store_id', $store->id)
             ->where('product_id', $product->id)
@@ -57,8 +58,12 @@ class FulfillmentAndCheckoutTest extends TestCase
         ])->assertRedirect();
 
         $deliveryOrder = Order::query()->where('customer_email', 'zona@example.com')->firstOrFail();
+        $expectedFarDistance = max(1.0, ($farZone->min_distance_km + $farZone->max_distance_km) / 2.0);
         $this->assertEquals($farZone->id, $deliveryOrder->delivery_zone_id);
-        $this->assertEquals($farZone->delivery_fee + $farZone->instant_extra_fee, $deliveryOrder->delivery_fee);
+        $this->assertEquals(
+            FulfillmentService::calculateProgressiveBaseFee($expectedFarDistance, 'instant', 'taniexpress'),
+            $deliveryOrder->delivery_fee
+        );
         $this->assertNull($deliveryOrder->pickup_code);
 
         // 2. Pickup mode -> Rp 0 delivery fee + generates Fore-style PK-XXXX pickup code
@@ -83,7 +88,7 @@ class FulfillmentAndCheckoutTest extends TestCase
     {
         $customer = User::query()->where('email', 'nadia123@gmail.com')->firstOrFail();
         $store = Store::query()->where('is_active', true)->orderBy('id')->firstOrFail();
-        $expensive = Product::query()->where('sku', 'TK-DGG-001')->firstOrFail(); // Rp 76.000
+        $expensive = Product::query()->where('sku', 'TK-QECVRT')->firstOrFail(); // Rp 87.500
         StoreProductStock::query()
             ->where('store_id', $store->id)
             ->where('product_id', $expensive->id)
@@ -108,7 +113,7 @@ class FulfillmentAndCheckoutTest extends TestCase
     {
         $customer = User::query()->where('email', 'nadia123@gmail.com')->firstOrFail();
         $store = Store::query()->where('is_active', true)->orderBy('id')->firstOrFail();
-        $product = Product::query()->where('sku', 'TK-SYR-002')->firstOrFail();
+        $product = Product::query()->where('sku', 'TK-VYFKFT')->firstOrFail();
         StoreProductStock::query()
             ->where('store_id', $store->id)
             ->where('product_id', $product->id)
@@ -200,7 +205,7 @@ class FulfillmentAndCheckoutTest extends TestCase
         $this->get(route('orders.invoice', $order->order_number))
             ->assertOk()
             ->assertSee('text-[#C8322B]', false)
-            ->assertSee('Diskon / Hemat Promo', false);
+            ->assertSee('Diskon Promo Katalog', false);
     }
 
     public function test_delivery_cannot_bypass_shipping_fee_via_pickup_service_and_cod_cannot_self_mark_paid(): void

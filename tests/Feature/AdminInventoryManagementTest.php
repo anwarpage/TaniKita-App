@@ -72,7 +72,7 @@ class AdminInventoryManagementTest extends TestCase
         $stores = Store::query()->where('is_active', true)->orderBy('id')->take(2)->get();
         [$storeA, $storeB] = [$stores[0], $stores[1]];
 
-        $product = Product::query()->with('variants')->where('sku', 'TK-SYR-001')->firstOrFail();
+        $product = Product::query()->with('variants')->where('sku', 'TK-BMB-001')->firstOrFail();
         $originalMasterPrice = $product->price;
 
         $this->actingAs($admin)->patchJson(route('admin.inventory.stock', $product), [
