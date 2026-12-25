@@ -204,6 +204,9 @@
                                     </div>
                                 </template>
                             </div>
+                            <p class="text-[11px] text-[#58605B] leading-relaxed">
+                                Catatan: Tarif GoSend, GrabExpress, Paxel, dan Lalamove pada simulator ini merupakan simulasi perbandingan estimasi dan tidak berafiliasi langsung dengan penyedia terkait.
+                            </p>
                         </div>
                     </div>
                 </div>

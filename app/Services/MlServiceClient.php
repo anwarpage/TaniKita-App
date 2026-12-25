@@ -77,7 +77,7 @@ class MlServiceClient
                     if (! empty($data['prediction']) && is_array($data['prediction']) && ! empty($data['context'])) {
                         $normalized = [
                             'source' => (string) ($data['source'] ?? 'ml-service'),
-                            'model_version' => (string) ($data['model_version'] ?? '2.1.0'),
+                            'model_version' => (string) ($data['model_version'] ?? '2.4.0'),
                             'algorithm' => (string) ($data['algorithm'] ?? 'Monotonic HistGradientBoostingRegressor'),
                             'prediction' => $data['prediction'],
                             'context' => $data['context'],
@@ -110,71 +110,92 @@ class MlServiceClient
         int $limit = 5
     ): Collection {
         $stockScope = fn ($q) => $store ? $q->where('store_id', $store->id) : $q->whereRaw('1 = 0');
-
-        $candidates = Product::query()
-            ->with(['category', 'variants', 'storeStocks' => $stockScope])
-            ->where('is_active', true)
-            ->when($store, fn ($q) => $q->whereHas('storeStocks', fn ($sq) => $sq->where('store_id', $store->id)->where('is_available', true)->where('stock', '>', 0)))
-            ->get()
-            ->keyBy('id');
-
-        if ($candidates->isEmpty()) {
-            return collect();
-        }
-
-        $userHistoryIds = $user
-            ? OrderItem::query()
-                ->whereHas('order', fn ($q) => $q->where('user_id', $user->id)->where('order_status', '!=', 'cancelled'))
-                ->whereNotNull('product_id')
-                ->latest()
-                ->limit(30)
-                ->pluck('product_id')
-                ->unique()
-                ->map(fn ($id) => (int) $id)
-                ->values()
-                ->all()
-            : [];
-
-        $payload = [
-            'candidate_product_ids' => $candidates->keys()->map(fn ($id) => (int) $id)->values()->all(),
-            'cart_product_ids' => array_values(array_unique(array_map('intval', $cartProductIds))),
-            'user_history_ids' => $userHistoryIds,
-            'current_product_id' => $currentProductId,
-            'mode' => $mode,
-            'limit' => $limit,
-        ];
+        $cleanCartIds = array_values(array_unique(array_map('intval', $cartProductIds)));
 
         $cacheKey = 'tk_ml_rec_v'.$this->cacheVersion().'_'.md5(json_encode([
             'store' => $store?->id,
             'user' => $user?->id,
-            'cart' => $payload['cart_product_ids'],
+            'cart' => $cleanCartIds,
             'current' => $currentProductId,
             'mode' => $mode,
             'limit' => $limit,
         ]));
 
-        $ranked = Cache::remember($cacheKey, now()->addMinutes(5), function () use ($payload): ?array {
-            if (! $this->isEnabled()) {
-                return null;
-            }
-
-            try {
-                $response = $this->http()->post($this->url('/v1/recommendations'), $payload);
-                if ($response->successful()) {
-                    $items = $response->json('items');
-                    if (is_array($items) && ! empty($items)) {
-                        return $items;
-                    }
-                }
-            } catch (Throwable $e) {
-                Log::warning('ML recommendation service unavailable, using local fallback', ['error' => $e->getMessage()]);
-            }
-
-            return null;
-        });
+        $ranked = Cache::get($cacheKey);
+        $candidates = null;
 
         if (! is_array($ranked) || empty($ranked)) {
-            $ranked = $this->fallbackRecommendations($candidates, $payload['cart_product_ids'], $userHistoryIds, $currentProductId, $mode, $limit);
+            $candidates = Product::query()
+                ->with(['category', 'variants', 'storeStocks' => $stockScope])
+                ->where('is_active', true)
+                ->when($store, fn ($q) => $q->whereHas('storeStocks', fn ($sq) => $sq->where('store_id', $store->id)->where('is_available', true)->where('stock', '>', 0)))
+                ->get()
+                ->keyBy('id');
+
+            if ($candidates->isEmpty()) {
+                return collect();
+            }
+
+            $userHistoryIds = $user
+                ? OrderItem::query()
+                    ->whereHas('order', fn ($q) => $q->where('user_id', $user->id)->where('order_status', '!=', 'cancelled'))
+                    ->whereNotNull('product_id')
+                    ->latest()
+                    ->limit(30)
+                    ->pluck('product_id')
+                    ->unique()
+                    ->map(fn ($id) => (int) $id)
+                    ->values()
+                    ->all()
+                : [];
+
+            $payload = [
+                'candidate_product_ids' => $candidates->keys()->map(fn ($id) => (int) $id)->values()->all(),
+                'cart_product_ids' => $cleanCartIds,
+                'user_history_ids' => $userHistoryIds,
+                'current_product_id' => $currentProductId,
+                'mode' => $mode,
+                'limit' => $limit,
+            ];
+
+            $ranked = null;
+            if ($this->isEnabled()) {
+                try {
+                    $response = $this->http()->post($this->url('/v1/recommendations'), $payload);
+                    if ($response->successful()) {
+                        $items = $response->json('items');
+                        if (is_array($items) && ! empty($items)) {
+                            $ranked = $items;
+                        }
+                    }
+                } catch (Throwable $e) {
+                    Log::warning('ML recommendation service unavailable, using local fallback', ['error' => $e->getMessage()]);
+                }
+            }
+
+            if (! is_array($ranked) || empty($ranked)) {
+                $ranked = $this->fallbackRecommendations($candidates, $cleanCartIds, $userHistoryIds, $currentProductId, $mode, $limit);
+            }
+
+            if (! empty($ranked)) {
+                Cache::put($cacheKey, $ranked, now()->addMinutes(5));
+            }
+        } else {
+            // Cache hit: hydrate ONLY the ranked product IDs instead of scanning the full catalog
+            $rankedIds = collect($ranked)
+                ->map(fn (array $entry): int => (int) ($entry['product_id'] ?? 0))
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+
+            $candidates = Product::query()
+                ->with(['category', 'variants', 'storeStocks' => $stockScope])
+                ->whereIn('id', $rankedIds)
+                ->where('is_active', true)
+                ->when($store, fn ($q) => $q->whereHas('storeStocks', fn ($sq) => $sq->where('store_id', $store->id)->where('is_available', true)->where('stock', '>', 0)))
+                ->get()
+                ->keyBy('id');
         }
 
         return collect($ranked)
@@ -232,7 +253,11 @@ class MlServiceClient
             $status = $response->status();
 
             if ($status === 202 || $response->successful()) {
-                $this->bumpCacheVersion();
+                // Only bust cache immediately on synchronous 200; for async 202 let short 2–5 min TTL roll over
+                // cleanly once background training finishes rather than repopulating cache with the old model.
+                if ($status !== 202) {
+                    $this->bumpCacheVersion();
+                }
 
                 return [
                     'ok' => true,

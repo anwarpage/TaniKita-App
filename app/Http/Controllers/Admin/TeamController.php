@@ -37,6 +37,10 @@ class TeamController extends Controller
 
     public function invite(Request $request): RedirectResponse
     {
+        if ($this->isPublicDemoLocked()) {
+            return back()->with('error', 'Undangan staff baru dinonaktifkan pada mode demo publik.');
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:160'],
@@ -76,6 +80,10 @@ class TeamController extends Controller
 
     public function revokeInvitation(StaffInvitation $invitation): RedirectResponse
     {
+        if ($this->isPublicDemoLocked()) {
+            return back()->with('error', 'Pencabutan undangan staff dinonaktifkan pada mode demo publik.');
+        }
+
         if ($invitation->accepted_at !== null) {
             return back()->with('error', 'Undangan yang sudah diterima tidak dapat dicabut.');
         }
@@ -87,6 +95,10 @@ class TeamController extends Controller
 
     public function updateStaff(Request $request, User $user): RedirectResponse
     {
+        if ($this->isPublicDemoLocked()) {
+            return back()->with('error', 'Perubahan role atau status akun tim dinonaktifkan pada mode demo publik.');
+        }
+
         if (! $user->isStaff()) {
             return back()->with('error', 'Akun pelanggan tidak dapat diubah menjadi staff. Gunakan fitur Undang Staff.');
         }
@@ -124,5 +136,10 @@ class TeamController extends Controller
         ]);
 
         return back()->with('success', "Hak akses tim internal {$user->name} berhasil diperbarui.");
+    }
+
+    private function isPublicDemoLocked(): bool
+    {
+        return app()->isProduction() && (bool) config('app.demo_mode');
     }
 }
