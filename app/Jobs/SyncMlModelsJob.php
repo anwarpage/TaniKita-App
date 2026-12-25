@@ -79,9 +79,10 @@ class SyncMlModelsJob implements ShouldQueue
                 $baskets[] = $itemIds;
             }
 
-            // Strictly ingest completed delivery orders with verified ground-truth duration
+            // Strictly ingest completed INSTANT delivery orders with verified ground-truth duration
             if (
                 $order->fulfillment_type === 'delivery'
+                && $order->delivery_service === 'instant'
                 && $order->order_status === 'completed'
                 && $order->actual_delivery_minutes !== null
                 && $order->actual_delivery_minutes >= 10

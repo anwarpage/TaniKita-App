@@ -231,6 +231,42 @@ class DeliveryMlAndVoucherCheckoutTest extends TestCase
         $records = SyncMlModelsJob::buildDataset()['delivery_records'];
         $this->assertCount($baselineRecords + 1, $records);
         $this->assertContains(36, array_column($records, 'actual_delivery_minutes'));
+
+        // 3. Completing a SCHEDULED delivery order must NOT record actual_delivery_minutes (avoids slot-wait skew)
+        $scheduledOrder = Order::query()->create([
+            'order_number' => 'TK-TEST-SCHED-SKIP',
+            'invoice_number' => 'INV-TEST-SCHED-SKIP',
+            'user_id' => $customer->id,
+            'store_id' => $store->id,
+            'order_channel' => 'retail',
+            'customer_name' => 'Scheduled Skip',
+            'customer_email' => 'sched-skip@example.com',
+            'customer_phone' => '081300000003',
+            'fulfillment_type' => 'delivery',
+            'delivery_service' => 'scheduled',
+            'courier_provider' => 'taniexpress',
+            'estimated_eta_minutes' => 60,
+            'dispatched_at' => now()->subMinutes(45),
+            'delivery_zone_id' => $zone->id,
+            'delivery_slot' => 'Hari Ini · Sore (17:00 - 20:00 WITA)',
+            'shipping_address' => 'Jl. Sultan Adam',
+            'delivery_distance_km' => 5.2,
+            'subtotal' => 60000,
+            'delivery_fee' => 12000,
+            'total_amount' => 72000,
+            'payment_method' => 'qris',
+            'payment_status' => 'paid',
+            'order_status' => 'out_for_delivery',
+        ]);
+
+        $this->actingAs($customer)
+            ->post(route('orders.confirm_received', $scheduledOrder->order_number))
+            ->assertRedirect();
+
+        $scheduledOrder->refresh();
+        $this->assertEquals('completed', $scheduledOrder->order_status);
+        $this->assertNull($scheduledOrder->actual_delivery_minutes);
+        $this->assertCount($baselineRecords + 1, SyncMlModelsJob::buildDataset()['delivery_records']);
     }
 
     public function test_voucher_validation_redemption_courier_restriction_and_release_on_cancel(): void

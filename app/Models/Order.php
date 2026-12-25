@@ -161,14 +161,15 @@ class Order extends Model
     }
 
     /**
-     * Records actual dispatch/delivery timestamps and verified elapsed minutes for ML ground truth.
-     * Ignores implausible sub-10m or >180m intervals (e.g. accidental double-click transitions).
+     * Records actual dispatch/delivery timestamps and verified elapsed transit minutes
+     * strictly for instant deliveries (excluding scheduled slot wait time) using a single
+     * consistent start timestamp (dispatched_at -> delivered_at) across all payment methods.
      *
      * @return array<string, mixed>
      */
     public function deliveryMilestoneAttributes(string $nextOrderStatus): array
     {
-        if ($this->fulfillment_type !== 'delivery') {
+        if ($this->fulfillment_type !== 'delivery' || $this->delivery_service !== 'instant') {
             return [];
         }
 
@@ -182,10 +183,7 @@ class Order extends Model
             $attrs = ['delivered_at' => $now];
 
             if ($this->dispatched_at !== null && $this->actual_delivery_minutes === null) {
-                $startTime = ($this->paid_at !== null && $this->paid_at->lt($this->dispatched_at))
-                    ? $this->paid_at
-                    : $this->dispatched_at;
-                $elapsed = (int) round($startTime->diffInMinutes($now));
+                $elapsed = (int) round($this->dispatched_at->diffInMinutes($now));
                 if ($elapsed >= 10 && $elapsed <= 180) {
                     $attrs['actual_delivery_minutes'] = $elapsed;
                 }

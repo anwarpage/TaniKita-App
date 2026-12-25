@@ -37,7 +37,10 @@ class MlMicroserviceTest(unittest.TestCase):
         metrics = body["delivery_model"]["metrics"]
         self.assertIn("eta_mae_min", metrics)
         self.assertIn("baseline_mae_min", metrics)
-        self.assertLess(metrics["eta_mae_min"], metrics["baseline_mae_min"])
+        self.assertIn("baseline_4f_mae_min", metrics)
+        self.assertIn("p10_p90_empirical_coverage", metrics)
+        self.assertLess(metrics["eta_mae_min"], metrics["baseline_4f_mae_min"])
+        self.assertGreaterEqual(metrics["p10_p90_empirical_coverage"], 0.65)
 
     def test_eta_prediction_is_monotonic_with_distance_weather_and_traffic(self) -> None:
         prev_eta = 0
@@ -177,6 +180,11 @@ class MlMicroserviceTest(unittest.TestCase):
         self.assertIn("rejected", challenger_report["gate_reason"])
         # Active champion metrics remain intact
         self.assertEqual(model.metrics["local_val_mae_min"], champ_local_mae)
+
+    def test_production_refuses_silent_synthetic_bootstrap_without_datasets(self) -> None:
+        with patch.dict(os.environ, {"ML_ENV": "production", "ML_ALLOW_SYNTHETIC_BOOTSTRAP": "false"}):
+            with self.assertRaises(RuntimeError):
+                DeliveryEtaModel(model_dir=self.model_dir / "prod_fail", dataset_dir=self.empty_dataset_dir)
 
     def test_internal_token_enforcement(self) -> None:
         with patch.dict(os.environ, {"ML_SERVICE_TOKEN": "super-secret-token", "ML_ENV": "production"}):

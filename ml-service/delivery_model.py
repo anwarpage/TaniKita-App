@@ -18,7 +18,7 @@ from sklearn.model_selection import train_test_split
 DEFAULT_MODEL_DIR = Path(__file__).parent / "models"
 DATASET_DIR = Path(__file__).parent / "datasets"
 
-MODEL_SCHEMA_VERSION = "2.3.0"
+MODEL_SCHEMA_VERSION = "2.4.0"
 ALGORITHM_NAME = "Monotonic HistGradientBoostingRegressor"
 
 # Clear non-peak counterfactual reference point for delay_multiplier calibration
@@ -89,12 +89,13 @@ def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 
 def _map_weather_to_rain(raw: str) -> float:
+    """Map categorical weather descriptions to a [0.0, 1.0] precipitation/weather-drag proxy."""
     val = str(raw or "").strip().lower()
-    if any(k in val for k in ("storm", "heavy", "snow", "thunder")):
+    if any(k in val for k in ("storm", "heavy", "snow", "thunder")) and "sand" not in val:
         return 0.88
-    if any(k in val for k in ("rain", "sand")):
+    if "rain" in val:
         return 0.60
-    if any(k in val for k in ("cloud", "fog", "wind", "mist")):
+    if any(k in val for k in ("cloud", "fog", "wind", "mist", "sand")):
         return 0.18
     return 0.0
 
@@ -310,7 +311,7 @@ class DeliveryEtaModel:
 
     def _bootstrap_dataset(self) -> tuple[np.ndarray, np.ndarray]:
         rng = np.random.default_rng(42)
-        n = 500
+        n = 800
         distances = rng.uniform(0.5, 20.0, size=n)
         rains = rng.choice([0.0, 0.0, 0.2, 0.5, 0.85, 1.0], size=n)
         traffics = rng.uniform(0.18, 0.95, size=n)
@@ -320,9 +321,12 @@ class DeliveryEtaModel:
             [self._features(d, r, t, l) for d, r, t, l in zip(distances, rains, traffics, loads)],
             dtype=np.float32,
         )
-        delay_mult = np.clip(1.0 + 0.25 * rains + 0.30 * traffics + 0.15 * loads, 0.95, 2.0)
-        noise = rng.normal(0.0, 2.5, size=n)
-        ye = np.clip(14.0 + 2.4 * distances * delay_mult + 6.0 * loads + noise, 12.0, 140.0).astype(
+        # Non-linear urban congestion regimes (storm + jam thresholds) matching real delivery dynamics
+        storm_jam = np.where((rains >= 0.5) & (traffics >= 0.65), 11.0 * rains * traffics, 0.0)
+        load_surge = np.where(loads >= 0.65, 14.0 * (loads - 0.5), 4.0 * loads)
+        delay_mult = np.clip(1.0 + 0.35 * (rains ** 1.5) + 0.40 * (traffics ** 2), 0.95, 2.2)
+        noise = rng.normal(0.0, 2.0, size=n)
+        ye = np.clip(12.0 + 2.2 * distances * delay_mult + storm_jam + load_surge + noise, 12.0, 145.0).astype(
             np.float32
         )
         return xe, ye
@@ -336,6 +340,14 @@ class DeliveryEtaModel:
             kaggle_samples = len(ke)
             dataset_files = tuple(loaded_files)
         else:
+            ml_env = os.getenv("ML_ENV", "local").strip().lower()
+            allow_synth = os.getenv("ML_ALLOW_SYNTHETIC_BOOTSTRAP", "false").strip().lower() in ("1", "true", "yes")
+            if ml_env == "production" and not allow_synth:
+                raise RuntimeError(
+                    "No benchmark CSV datasets found in ml-service/datasets/ under ML_ENV=production. "
+                    "Run `python ml-service/fetch_kaggle_dataset.py` before starting production, or set "
+                    "ML_ALLOW_SYNTHETIC_BOOTSTRAP=true explicitly for synthetic demo mode."
+                )
             x_ext, y_ext = self._bootstrap_dataset()
             kaggle_samples = 0
             dataset_files = ("bootstrap_synthetic (500)",)
@@ -393,16 +405,23 @@ class DeliveryEtaModel:
         x_te = x_ext[ext_te]
         y_te = y_ext[ext_te]
 
-        # Baseline: linear regression on distance_km alone
+        # Baseline 1: linear regression on distance_km alone (naive)
         baseline_model = LinearRegression().fit(x_tr[:, :1], y_tr, sample_weight=w_tr)
         baseline_pred = baseline_model.predict(x_te[:, :1])
         baseline_mae = float(mean_absolute_error(y_te, baseline_pred))
         baseline_rmse = float(math.sqrt(mean_squared_error(y_te, baseline_pred)))
         baseline_r2 = float(r2_score(y_te, baseline_pred))
 
-        # Candidate: Monotonic HistGradientBoostingRegressor
-        eval_eta = self._make_eta_regressor().fit(x_tr, y_tr, sample_weight=w_tr)
-        pred_eta = eval_eta.predict(x_te)
+        # Baseline 2: linear regression on all 4 features (fair feature-matched baseline)
+        baseline_4f_model = LinearRegression().fit(x_tr, y_tr, sample_weight=w_tr)
+        baseline_4f_pred = baseline_4f_model.predict(x_te)
+        baseline_4f_mae = float(mean_absolute_error(y_te, baseline_4f_pred))
+        baseline_4f_rmse = float(math.sqrt(mean_squared_error(y_te, baseline_4f_pred)))
+        baseline_4f_r2 = float(r2_score(y_te, baseline_4f_pred))
+
+        # Candidate: Monotonic HistGradientBoostingRegressor fit strictly on training split (x_te remains untouched)
+        candidate_model = self._make_eta_regressor().fit(x_tr, y_tr, sample_weight=w_tr)
+        pred_eta = candidate_model.predict(x_te)
         eta_mae = float(mean_absolute_error(y_te, pred_eta))
         eta_rmse = float(math.sqrt(mean_squared_error(y_te, pred_eta)))
         eta_r2 = float(r2_score(y_te, pred_eta))
@@ -411,90 +430,80 @@ class DeliveryEtaModel:
         residual_p10 = round(float(np.percentile(residuals, 10)), 2)
         residual_p90 = round(float(np.percentile(residuals, 90)), 2)
         p90_abs_error = float(np.percentile(np.abs(residuals), 90))
+        in_interval = (y_te >= (pred_eta + residual_p10)) & (y_te <= (pred_eta + residual_p90))
+        empirical_coverage = float(np.mean(in_interval))
         mae_improvement_pct = ((baseline_mae - eta_mae) / max(baseline_mae, 1e-6)) * 100.0
+        mae_improvement_vs_4f_pct = ((baseline_4f_mae - eta_mae) / max(baseline_4f_mae, 1e-6)) * 100.0
 
         metrics: dict[str, float] = {
             "baseline_mae_min": round(baseline_mae, 2),
             "baseline_rmse_min": round(baseline_rmse, 2),
             "baseline_r2": round(baseline_r2, 4),
+            "baseline_4f_mae_min": round(baseline_4f_mae, 2),
+            "baseline_4f_rmse_min": round(baseline_4f_rmse, 2),
+            "baseline_4f_r2": round(baseline_4f_r2, 4),
             "eta_mae_min": round(eta_mae, 2),
             "eta_rmse_min": round(eta_rmse, 2),
             "eta_r2": round(eta_r2, 4),
             "p90_abs_error_min": round(p90_abs_error, 2),
+            "p10_p90_empirical_coverage": round(empirical_coverage, 4),
             "mae_improvement_pct": round(mae_improvement_pct, 2),
+            "mae_improvement_vs_4f_pct": round(mae_improvement_vs_4f_pct, 2),
         }
 
         local_bias_offset = 0.0
         if x_local_te is not None and y_local_te is not None and len(y_local_te) > 0:
-            # Empirical Bayes (James-Stein) city-level residual offset calibration for cold-start domain shift
+            # Simple shrunk mean-residual offset estimated on local train split (out-of-sample for x_local_te)
             x_loc_tr_only = x_train_parts[-1]
             y_loc_tr_only = y_train_parts[-1]
-            raw_bias = float(np.mean(y_loc_tr_only - eval_eta.predict(x_loc_tr_only)))
+            raw_bias = float(np.mean(y_loc_tr_only - candidate_model.predict(x_loc_tr_only)))
             shrinkage = len(y_loc_tr_only) / (len(y_loc_tr_only) + 10.0)
             local_bias_offset = round(float(np.clip(shrinkage * raw_bias, -15.0, 45.0)), 2)
 
-            loc_pred = eval_eta.predict(x_local_te) + local_bias_offset
-            loc_base = baseline_model.predict(x_local_te[:, :1])
+            loc_pred = candidate_model.predict(x_local_te) + local_bias_offset
+            loc_base = baseline_4f_model.predict(x_local_te)
             loc_residuals = y_local_te - loc_pred
             metrics["local_val_samples"] = float(len(y_local_te))
             metrics["local_bias_offset_min"] = local_bias_offset
             metrics["local_val_mae_min"] = round(float(mean_absolute_error(y_local_te, loc_pred)), 2)
             metrics["local_baseline_mae_min"] = round(float(mean_absolute_error(y_local_te, loc_base)), 2)
-            # Calibrate conformal uncertainty intervals on local slice once >= 10 held-out local orders exist
+            # Switch empirical residual quantiles to local slice once >= 10 held-out local orders exist
             if len(y_local_te) >= 10:
                 residual_p10 = round(float(np.percentile(loc_residuals, 10)), 2)
                 residual_p90 = round(float(np.percentile(loc_residuals, 90)), 2)
+                loc_cov = float(np.mean((y_local_te >= (loc_pred + residual_p10)) & (y_local_te <= (loc_pred + residual_p90))))
+                metrics["p10_p90_empirical_coverage"] = round(loc_cov, 4)
 
-        # Fit final candidate on full dataset
-        x_full = np.vstack([x_ext, np.array(local_x_list, dtype=np.float32)]) if local_count > 0 else x_ext
-        y_full = np.concatenate([y_ext, np.array(local_y_list, dtype=np.float32)]) if local_count > 0 else y_ext
-        w_full = (
-            np.concatenate([np.ones(len(x_ext), dtype=np.float32), np.full(local_count, 3.0, dtype=np.float32)])
-            if local_count > 0
-            else np.ones(len(x_ext), dtype=np.float32)
-        )
-        candidate_model = self._make_eta_regressor().fit(x_full, y_full, sample_weight=w_full)
-
-        if local_count > 0:
-            full_loc_x = np.array(local_x_list, dtype=np.float32)
-            full_loc_y = np.array(local_y_list, dtype=np.float32)
-            raw_full_bias = float(np.mean(full_loc_y - candidate_model.predict(full_loc_x)))
-            local_bias_offset = round(float(np.clip((local_count / (local_count + 10.0)) * raw_full_bias, -15.0, 45.0)), 2)
-            metrics["local_bias_offset_min"] = local_bias_offset
-
-        # Champion-Challenger Promotion Gate (protects both global benchmark and local city slice)
+        # Champion-Challenger Promotion Gate: both champion and challenger evaluated strictly OUT-OF-SAMPLE
+        # on the exact same untouched holdout split (x_te, y_te and local slice).
         current_state = self._state
         has_champion = current_state.sample_count > 0 and "eta_mae_min" in current_state.metrics
-        has_local_champion = (
-            has_champion
-            and current_state.metrics.get("local_val_samples", 0.0) >= 10.0
-            and "local_val_mae_min" in current_state.metrics
-        )
         gate_reason = "promoted"
         promoted = True
 
         if not _passes_monotonicity_gate(candidate_model):
             promoted = False
             gate_reason = "rejected: monotonicity gate failed"
-        elif eta_mae >= baseline_mae:
+        elif eta_mae >= baseline_4f_mae:
             promoted = False
-            gate_reason = f"rejected: candidate MAE ({eta_mae:.2f}) did not beat baseline ({baseline_mae:.2f})"
-        elif has_champion and eta_mae > float(current_state.metrics["eta_mae_min"]) * 1.05:
-            promoted = False
-            gate_reason = (
-                f"rejected: candidate MAE ({eta_mae:.2f}) regressed >5% vs champion "
-                f"({current_state.metrics['eta_mae_min']:.2f})"
-            )
-        elif (
-            has_local_champion
-            and metrics.get("local_val_samples", 0.0) >= 10.0
-            and metrics["local_val_mae_min"] > float(current_state.metrics["local_val_mae_min"]) * 1.05
-        ):
-            promoted = False
-            gate_reason = (
-                f"rejected: local slice MAE ({metrics['local_val_mae_min']:.2f}) regressed >5% vs champion "
-                f"({current_state.metrics['local_val_mae_min']:.2f})"
-            )
+            gate_reason = f"rejected: candidate MAE ({eta_mae:.2f}) did not beat 4-feature linear baseline ({baseline_4f_mae:.2f})"
+        elif has_champion:
+            champ_global_mae = float(mean_absolute_error(y_te, current_state.eta_model.predict(x_te)))
+            if eta_mae > champ_global_mae * 1.05:
+                promoted = False
+                gate_reason = (
+                    f"rejected: candidate MAE ({eta_mae:.2f}) regressed >5% vs champion "
+                    f"({champ_global_mae:.2f}) on same holdout"
+                )
+            elif x_local_te is not None and y_local_te is not None and len(y_local_te) >= 10:
+                champ_loc_pred = current_state.eta_model.predict(x_local_te) + current_state.local_bias_offset_min
+                champ_loc_mae = float(mean_absolute_error(y_local_te, champ_loc_pred))
+                if metrics["local_val_mae_min"] > champ_loc_mae * 1.05:
+                    promoted = False
+                    gate_reason = (
+                        f"rejected: local slice MAE ({metrics['local_val_mae_min']:.2f}) regressed >5% vs champion "
+                        f"({champ_loc_mae:.2f}) on same holdout"
+                    )
 
         if not promoted and has_champion:
             # Retain champion in memory & on disk
@@ -512,12 +521,12 @@ class DeliveryEtaModel:
             residual_p90_min=residual_p90,
             local_bias_offset_min=local_bias_offset,
             trained_at=trained_at,
-            sample_count=int(len(x_full)),
+            sample_count=int(len(x_ext) + local_count),
             kaggle_samples=kaggle_samples,
             local_samples=local_count,
             dataset_files=dataset_files,
             metrics=metrics,
-            promoted=True,
+            promoted=promoted,
             gate_reason=gate_reason,
         )
 

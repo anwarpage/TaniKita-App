@@ -59,16 +59,17 @@ def main() -> None:
     failures = verify_monotonicity(eta_model)
     m = eta_model.metrics
 
-    if m and m.get("eta_mae_min", 999) >= m.get("baseline_mae_min", 0):
+    if m and m.get("eta_mae_min", 999) >= m.get("baseline_4f_mae_min", m.get("baseline_mae_min", 0)):
         failures.append(
-            f"ETA model MAE ({m.get('eta_mae_min')}) did not beat Linear Baseline ({m.get('baseline_mae_min')})"
+            f"ETA model MAE ({m.get('eta_mae_min')}) did not beat 4-feature Linear Baseline ({m.get('baseline_4f_mae_min')})"
         )
 
     print("=== TaniKita ML Evaluation Audit ===")
     print(f"ETA Model        : {eta_model.ALGORITHM_NAME} ({eta_model.sample_count:,} samples)")
     print(
-        f"ETA Validation   : MAE={m.get('eta_mae_min')} min vs Baseline={m.get('baseline_mae_min')} min "
-        f"({m.get('mae_improvement_pct', 0):+.2f}%) | R2={m.get('eta_r2')} | P90 AbsErr={m.get('p90_abs_error_min')} min"
+        f"ETA Validation   : MAE={m.get('eta_mae_min')} min vs 4-feat Linear={m.get('baseline_4f_mae_min')} min "
+        f"({m.get('mae_improvement_vs_4f_pct', 0):+.2f}%) | 1-feat Dist={m.get('baseline_mae_min')} min | "
+        f"R2={m.get('eta_r2')} | P10-P90 Coverage={m.get('p10_p90_empirical_coverage', 0) * 100:.1f}%"
     )
     print(
         f"Recommender      : {len(rec_model.product_ids)} SKUs, {rec_model.baskets_count} baskets | "

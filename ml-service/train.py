@@ -69,9 +69,16 @@ def main() -> None:
     print(f"Algorithm        : {eta_report['algorithm']} (v{eta_report['schema_version']})")
     print(f"Samples          : {eta_report['samples']:,} (External: {eta_report['kaggle_samples']:,} | Local Actual: {eta_report['local_samples']:,})")
     print(f"Datasets         : {', '.join(eta_report['dataset_files'])}")
-    print(f"Linear Baseline  : MAE={m['baseline_mae_min']} min | RMSE={m['baseline_rmse_min']} min | R2={m['baseline_r2']}")
-    print(f"Monotonic GBDT   : MAE={m['eta_mae_min']} min | RMSE={m['eta_rmse_min']} min | R2={m['eta_r2']} ({m['mae_improvement_pct']:+.2f}% MAE vs baseline)")
-    print(f"P90 Abs Error    : {m['p90_abs_error_min']} min")
+    print(f"Linear (1-feat)  : MAE={m['baseline_mae_min']} min | RMSE={m['baseline_rmse_min']} min | R2={m['baseline_r2']}")
+    print(f"Linear (4-feat)  : MAE={m['baseline_4f_mae_min']} min | RMSE={m['baseline_4f_rmse_min']} min | R2={m['baseline_4f_r2']}")
+    print(
+        f"Monotonic GBDT   : MAE={m['eta_mae_min']} min | RMSE={m['eta_rmse_min']} min | R2={m['eta_r2']} "
+        f"({m['mae_improvement_vs_4f_pct']:+.2f}% vs 4-feat linear, {m['mae_improvement_pct']:+.2f}% vs 1-feat distance)"
+    )
+    print(
+        f"P90 Abs Error    : {m['p90_abs_error_min']} min | "
+        f"Empirical P10-P90 Coverage: {m['p10_p90_empirical_coverage'] * 100:.1f}%"
+    )
     if rec_report.get("products", 0) > 0:
         rm = rec_report.get("metrics", {})
         print(

@@ -1982,11 +1982,11 @@ Tahu Cina berukuran cukup besar ini dapat dipotong menjadi bagian-bagian kecil d
                 $computedFee = (int) (round((($baseFee + ($isInstant ? 4000 : 0)) * $surgeMult) / 500) * 500);
                 $etaMin = (int) round(13 + ($distKm * 2.4) + ($profile['rain_intensity'] * 8) + ($profile['traffic_index'] * 9));
                 $actualVariance = (($bIdx % 5) - 2) * 2;
-                $actualDeliveryMin = max(14, min(140, $etaMin + $actualVariance));
+                $actualDeliveryMin = $isInstant ? max(14, min(140, $etaMin + $actualVariance)) : null;
                 $orderDay = now()->subDays(($bIdx % 25) + 1);
                 $paidAt = $orderDay->copy()->setTime(9 + ($bIdx % 9), 5);
                 $dispatchedAt = $paidAt->copy()->addMinutes(10);
-                $deliveredAt = $paidAt->copy()->addMinutes($actualDeliveryMin);
+                $deliveredAt = $actualDeliveryMin !== null ? $dispatchedAt->copy()->addMinutes($actualDeliveryMin) : $dispatchedAt->copy()->addMinutes(45);
 
                 $histOrder = Order::query()->create([
                     'order_number' => $orderNo,

@@ -15,8 +15,8 @@ from sklearn.metrics.pairwise import cosine_similarity
 from delivery_model import atomic_joblib_dump
 
 DEFAULT_MODEL_DIR = Path(__file__).parent / "models"
-MODEL_SCHEMA_VERSION = "2.3.0"
-ALGORITHM_NAME = "Hybrid TF-IDF + Smoothed Co-Occurrence + Cold-Start Category Affinity"
+MODEL_SCHEMA_VERSION = "2.4.0"
+ALGORITHM_NAME = "Heuristic Hybrid Ranker (TF-IDF + Smoothed Co-Occurrence + Category Affinity)"
 
 # Cold-start cross-category affinity table used only when empirical basket co-occurrence is sparse.
 COLD_START_CATEGORY_AFFINITY: dict[str, dict[str, float]] = {
@@ -192,7 +192,6 @@ class ProductRecommenderModel:
                 "baseline_hit_rate_at_5": 0.0,
                 "baseline_ndcg_at_5": 0.0,
                 "hit_rate_at_5": 0.0,
-                "recall_at_5": 0.0,
                 "ndcg_at_5": 0.0,
                 "catalog_coverage": 0.0,
             }
@@ -257,7 +256,6 @@ class ProductRecommenderModel:
             "baseline_hit_rate_at_5": round(base_hits / denom, 4),
             "baseline_ndcg_at_5": round(base_ndcg_sum / denom, 4),
             "hit_rate_at_5": round(hit_rate, 4),
-            "recall_at_5": round(hit_rate, 4),
             "ndcg_at_5": round(ndcg_sum / denom, 4),
             "catalog_coverage": round(len(recommended_union) / max(1, len(product_ids)), 4),
         }
