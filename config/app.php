@@ -43,6 +43,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Portfolio / Sandbox Demo Mode
+    |--------------------------------------------------------------------------
+    |
+    | Enables 1-click demo login cards and offline payment simulation (only when
+    | Midtrans keys are unset) for live portfolio showcases in production.
+    |
+    */
+
+    'demo_mode' => filter_var(env('APP_DEMO_MODE', false), FILTER_VALIDATE_BOOL),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application URL
     |--------------------------------------------------------------------------
     |

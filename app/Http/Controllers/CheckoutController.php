@@ -5,21 +5,25 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\Store;
 use App\Models\StoreDeliveryZone;
 use App\Models\StoreProductStock;
 use App\Models\Subscription;
 use App\Services\CartService;
 use App\Services\FulfillmentService;
+use App\Services\GeoRoutingService;
 use App\Services\MidtransService;
 use App\Services\StockService;
 use App\Services\StoreContext;
 use App\Services\TaniBoxService;
+use App\Services\VoucherService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -32,6 +36,8 @@ class CheckoutController extends Controller
         private FulfillmentService $fulfillmentService,
         private StockService $stockService,
         private TaniBoxService $taniBoxService,
+        private VoucherService $voucherService,
+        private GeoRoutingService $geoRoutingService,
     ) {}
 
     public function buyNow(Request $request): RedirectResponse|JsonResponse
@@ -100,6 +106,27 @@ class CheckoutController extends Controller
         $zones = $this->fulfillmentService->zonesForStore($store);
         $slotsByService = $this->fulfillmentService->availableSlotsByService();
         $isInstantAvailable = $this->fulfillmentService->isInstantAvailable();
+        $defaultService = $isInstantAvailable ? 'instant' : 'scheduled';
+        $defaultZone = $zones->first();
+
+        $mlQuote = $this->fulfillmentService->quoteCouriersWithMl(
+            $store,
+            $defaultZone,
+            $cart,
+            $defaultService
+        );
+
+        $defaultCourier = collect($mlQuote['couriers'])->firstWhere('provider', FulfillmentService::DEFAULT_COURIER)
+            ?? ($mlQuote['couriers'][0] ?? null);
+
+        $availableVouchers = $this->voucherService->availableForCheckout(
+            $request->user(),
+            (int) $cart['subtotal'],
+            (int) ($defaultCourier['optimized_fee'] ?? 0),
+            'delivery',
+            FulfillmentService::DEFAULT_COURIER
+        );
+
         $codMaxAmount = FulfillmentService::COD_MAX_AMOUNT;
         $instantFreeSurcharge = FulfillmentService::INSTANT_FREE_SURCHARGE;
         $paymentMethods = MidtransService::paymentMethods();
@@ -111,12 +138,202 @@ class CheckoutController extends Controller
             'zones',
             'slotsByService',
             'isInstantAvailable',
+            'mlQuote',
+            'availableVouchers',
             'codMaxAmount',
             'instantFreeSurcharge',
             'checkoutMode',
             'paymentMethods',
             'midtransConfigured'
         ));
+    }
+
+    public function optimizeDelivery(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'store_id' => ['nullable', 'integer', 'exists:stores,id'],
+            'delivery_zone_id' => ['nullable', 'integer', 'exists:store_delivery_zones,id'],
+            'delivery_service' => ['nullable', 'in:instant,scheduled'],
+            'courier_provider' => ['nullable', 'string', Rule::in(FulfillmentService::courierProviders())],
+            'fulfillment_type' => ['nullable', 'in:delivery,pickup'],
+            'checkout_mode' => ['nullable', 'in:cart,buy_now,simulator'],
+            'subtotal' => ['nullable', 'integer', 'min:0'],
+            'distance_km' => ['nullable', 'numeric', 'min:0.2', 'max:50'],
+            'route_duration_minutes' => ['nullable', 'numeric', 'min:1', 'max:240'],
+            'delivery_latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'delivery_longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'weather_override' => ['nullable', 'in:clear,cloudy,light_rain,heavy_rain'],
+            'hour_override' => ['nullable', 'integer', 'min:0', 'max:23'],
+            'basket_weight_kg' => ['nullable', 'numeric', 'min:0.5', 'max:150'],
+            'perishable_ratio' => ['nullable', 'numeric', 'min:0', 'max:1'],
+        ]);
+
+        $store = ! empty($validated['store_id'])
+            ? Store::query()->where('is_active', true)->find($validated['store_id'])
+            : $this->storeContext->current();
+
+        if (! $store) {
+            return response()->json(['ok' => false, 'message' => 'Cabang tidak ditemukan.'], 404);
+        }
+
+        $resolvedDistanceKm = isset($validated['distance_km']) ? (float) $validated['distance_km'] : null;
+        $resolvedDurationMin = isset($validated['route_duration_minutes']) ? (float) $validated['route_duration_minutes'] : null;
+        $routeInfo = null;
+        if (isset($validated['delivery_latitude'], $validated['delivery_longitude'])) {
+            $routeInfo = $this->geoRoutingService->estimateRoute(
+                $store,
+                (float) $validated['delivery_latitude'],
+                (float) $validated['delivery_longitude']
+            );
+            $resolvedDistanceKm = (float) $routeInfo['distance_km'];
+            $resolvedDurationMin = (float) $routeInfo['duration_minutes'];
+        }
+
+        $zone = null;
+        if ($routeInfo && ! empty($routeInfo['matched_zone_id'])) {
+            $zone = StoreDeliveryZone::query()
+                ->where('id', (int) $routeInfo['matched_zone_id'])
+                ->where('store_id', $store->id)
+                ->where('is_active', true)
+                ->first();
+        }
+        if (! $zone && ! empty($validated['delivery_zone_id'])) {
+            $zone = StoreDeliveryZone::query()
+                ->where('id', (int) $validated['delivery_zone_id'])
+                ->where('store_id', $store->id)
+                ->where('is_active', true)
+                ->first();
+        }
+        $zone ??= $this->fulfillmentService->zonesForStore($store)->first();
+
+        $mode = $validated['checkout_mode'] ?? 'cart';
+        if ($mode === 'simulator') {
+            $cart = [
+                'subtotal' => (int) ($validated['subtotal'] ?? 85000),
+                'items' => [],
+            ];
+        } else {
+            $cart = $mode === 'buy_now'
+                ? $this->cartService->buyNowSummary($store, 'delivery')
+                : $this->cartService->summary($store, 'delivery');
+            if (isset($validated['subtotal']) && empty($cart['items'])) {
+                $cart['subtotal'] = (int) $validated['subtotal'];
+            }
+        }
+
+        $service = $validated['delivery_service'] ?? 'instant';
+        $quote = $this->fulfillmentService->quoteCouriersWithMl(
+            $store,
+            $zone,
+            $cart,
+            $service,
+            $validated['weather_override'] ?? null,
+            isset($validated['hour_override']) ? (int) $validated['hour_override'] : null,
+            $resolvedDistanceKm,
+            $resolvedDurationMin
+        );
+
+        $availableVouchers = null;
+        if ($mode !== 'simulator') {
+            $fulfillmentType = $validated['fulfillment_type'] ?? 'delivery';
+            $courierProvider = $validated['courier_provider'] ?? FulfillmentService::DEFAULT_COURIER;
+            $matchedCourier = collect($quote['couriers'])->firstWhere('provider', $courierProvider)
+                ?? ($quote['couriers'][0] ?? null);
+            $effectiveFee = $fulfillmentType === 'pickup' ? 0 : (int) ($matchedCourier['optimized_fee'] ?? 0);
+
+            $availableVouchers = $this->voucherService->availableForCheckout(
+                $request->user(),
+                (int) ($cart['subtotal'] ?? 0),
+                $effectiveFee,
+                $fulfillmentType,
+                $courierProvider
+            )->values()->all();
+        }
+
+        return response()->json([
+            'ok' => true,
+            'source' => $quote['source'],
+            'context' => $quote['context'],
+            'serviceability' => $quote['serviceability'] ?? null,
+            'nearest_store' => $routeInfo['nearest_store'] ?? null,
+            'couriers' => $quote['couriers'],
+            'available_vouchers' => $availableVouchers,
+        ]);
+    }
+
+    public function validateVoucher(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:40'],
+            'checkout_mode' => ['nullable', 'in:cart,buy_now'],
+            'fulfillment_type' => ['required', 'in:delivery,pickup'],
+            'delivery_service' => ['nullable', 'in:instant,scheduled,pickup'],
+            'courier_provider' => ['nullable', 'string', Rule::in(FulfillmentService::courierProviders())],
+            'delivery_zone_id' => ['nullable', 'integer', 'exists:store_delivery_zones,id'],
+            'delivery_latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'delivery_longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'delivery_distance_km' => ['nullable', 'numeric', 'min:0.2', 'max:50'],
+            'delivery_fee' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $store = $this->storeContext->current();
+        if (! $store) {
+            return response()->json(['ok' => false, 'message' => 'Cabang tidak tersedia.'], 422);
+        }
+
+        $checkoutMode = $validated['checkout_mode'] ?? 'cart';
+        $fulfillmentType = $validated['fulfillment_type'];
+        $cart = $checkoutMode === 'buy_now'
+            ? $this->cartService->buyNowSummary($store, $fulfillmentType)
+            : $this->cartService->summary($store, $fulfillmentType);
+
+        $courier = $validated['courier_provider'] ?? FulfillmentService::DEFAULT_COURIER;
+        $service = $fulfillmentType === 'pickup' ? 'pickup' : ($validated['delivery_service'] ?? 'scheduled');
+        $resolvedDistanceKm = isset($validated['delivery_distance_km']) ? (float) $validated['delivery_distance_km'] : null;
+        $resolvedDurationMin = null;
+        if ($fulfillmentType === 'delivery' && isset($validated['delivery_latitude'], $validated['delivery_longitude'])) {
+            $routeInfo = $this->geoRoutingService->estimateRoute(
+                $store,
+                (float) $validated['delivery_latitude'],
+                (float) $validated['delivery_longitude']
+            );
+            $resolvedDistanceKm = (float) $routeInfo['distance_km'];
+            $resolvedDurationMin = (float) $routeInfo['duration_minutes'];
+        }
+        $zone = ! empty($validated['delivery_zone_id'])
+            ? StoreDeliveryZone::query()->where('id', (int) $validated['delivery_zone_id'])->where('store_id', $store->id)->first()
+            : $this->fulfillmentService->zonesForStore($store)->first();
+
+        $mlQuote = $fulfillmentType === 'delivery'
+            ? $this->fulfillmentService->quoteCouriersWithMl($store, $zone, $cart, $service, null, null, $resolvedDistanceKm, $resolvedDurationMin)
+            : null;
+        $feeCalc = $this->fulfillmentService->calculateFee($store, $fulfillmentType, $service, $zone, (int) $cart['subtotal'], $courier, $mlQuote);
+
+        $result = $this->voucherService->evaluate(
+            $validated['code'],
+            $request->user(),
+            (int) $cart['subtotal'],
+            $feeCalc['delivery_fee'],
+            $fulfillmentType,
+            $courier
+        );
+
+        if (! $result['ok']) {
+            return response()->json([
+                'ok' => false,
+                'message' => $result['message'],
+                'discount' => 0,
+            ], 422);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'message' => $result['message'],
+            'code' => $result['voucher']->code,
+            'name' => $result['voucher']->name,
+            'type' => $result['voucher']->type,
+            'discount' => $result['discount'],
+        ]);
     }
 
     public function store(Request $request): RedirectResponse|JsonResponse
@@ -135,10 +352,15 @@ class CheckoutController extends Controller
             'customer_phone' => ['required', 'string', 'max:30'],
             'fulfillment_type' => ['required', 'in:delivery,pickup'],
             'delivery_service' => ['nullable', 'in:instant,scheduled,pickup'],
+            'courier_provider' => ['nullable', 'string', Rule::in(FulfillmentService::courierProviders())],
             'delivery_zone_id' => ['nullable', 'integer', 'exists:store_delivery_zones,id'],
             'delivery_slot' => ['required', 'string', 'max:60'],
             'shipping_address' => ['required_if:fulfillment_type,delivery', 'nullable', 'string', 'max:500'],
+            'delivery_latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'delivery_longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'delivery_distance_km' => ['nullable', 'numeric', 'min:0.2', 'max:50'],
             'payment_method' => ['required', 'in:'.implode(',', $validPaymentCodes)],
+            'voucher_code' => ['nullable', 'string', 'max:40'],
             'notes' => ['nullable', 'string', 'max:300'],
         ]);
 
@@ -147,10 +369,32 @@ class CheckoutController extends Controller
         $deliveryService = $fulfillmentType === 'pickup'
             ? 'pickup'
             : (in_array($requestedService, ['instant', 'scheduled'], true) ? $requestedService : 'scheduled');
+        $courierProvider = $fulfillmentType === 'pickup'
+            ? 'pickup'
+            : ($validated['courier_provider'] ?? FulfillmentService::DEFAULT_COURIER);
 
         $zone = null;
+        $deliveryLat = null;
+        $deliveryLng = null;
+        $deliveryDistanceKm = null;
+        $deliveryDurationMin = null;
         if ($fulfillmentType === 'delivery') {
-            if (! empty($validated['delivery_zone_id'])) {
+            if (isset($validated['delivery_latitude'], $validated['delivery_longitude'])) {
+                $deliveryLat = round((float) $validated['delivery_latitude'], 7);
+                $deliveryLng = round((float) $validated['delivery_longitude'], 7);
+                $route = $this->geoRoutingService->estimateRoute($store, $deliveryLat, $deliveryLng);
+                $deliveryDistanceKm = (float) $route['distance_km'];
+                $deliveryDurationMin = (float) $route['duration_minutes'];
+                if (! empty($route['matched_zone_id'])) {
+                    $zone = StoreDeliveryZone::query()
+                        ->where('id', (int) $route['matched_zone_id'])
+                        ->where('store_id', $store->id)
+                        ->where('is_active', true)
+                        ->first();
+                }
+            }
+
+            if (! $zone && ! empty($validated['delivery_zone_id'])) {
                 $zone = StoreDeliveryZone::query()
                     ->where('id', (int) $validated['delivery_zone_id'])
                     ->where('store_id', $store->id)
@@ -173,16 +417,56 @@ class CheckoutController extends Controller
             return redirect()->route('catalog')->with('error', 'Keranjang belanja Anda kosong.');
         }
 
+        $mlQuote = $fulfillmentType === 'delivery'
+            ? $this->fulfillmentService->quoteCouriersWithMl($store, $zone, $cart, $deliveryService, null, null, $deliveryDistanceKm, $deliveryDurationMin)
+            : null;
+
         $feeCalc = $this->fulfillmentService->calculateFee(
             $store,
             $fulfillmentType,
             $deliveryService,
             $zone,
-            (int) $cart['subtotal']
+            (int) $cart['subtotal'],
+            $courierProvider,
+            $mlQuote
         );
 
+        if ($fulfillmentType === 'delivery' && ! $feeCalc['serviceable']) {
+            $msg = $feeCalc['unserviceable_reason'] ?? 'Alamat tujuan berada di luar radius layanan kurir yang dipilih. Silakan pindah ke gerai terdekat atau pilih Ambil di Gerai.';
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => $msg], 422);
+            }
+
+            return back()->withInput()->withErrors(['shipping_address' => $msg]);
+        }
+
         $deliveryFee = $feeCalc['delivery_fee'];
-        $grandTotal = (int) $cart['subtotal'] + $deliveryFee;
+        $voucherModel = null;
+        $voucherDiscount = 0;
+
+        if (! empty($validated['voucher_code'])) {
+            $eval = $this->voucherService->evaluate(
+                $validated['voucher_code'],
+                $request->user(),
+                (int) $cart['subtotal'],
+                $deliveryFee,
+                $fulfillmentType,
+                $courierProvider
+            );
+
+            if (! $eval['ok']) {
+                if ($request->expectsJson()) {
+                    return response()->json(['ok' => false, 'message' => $eval['message']], 422);
+                }
+
+                return back()->withInput()->withErrors(['voucher_code' => $eval['message']]);
+            }
+
+            $voucherModel = $eval['voucher'];
+            $voucherDiscount = $eval['discount'];
+        }
+
+        $grandTotal = max(0, (int) $cart['subtotal'] + $deliveryFee - $voucherDiscount);
 
         if ($validated['payment_method'] === 'cod' && ! $this->fulfillmentService->isCodAllowed($grandTotal, 'retail')) {
             $msg = 'Pembayaran COD hanya tersedia untuk total pesanan maksimal Rp '.number_format(FulfillmentService::COD_MAX_AMOUNT, 0, ',', '.').'. Silakan pilih QRIS, E-Wallet, atau Virtual Account.';
@@ -193,7 +477,23 @@ class CheckoutController extends Controller
             return back()->withInput()->withErrors(['payment_method' => $msg]);
         }
 
-        $order = DB::transaction(function () use ($request, $store, $validated, $cart, $fulfillmentType, $deliveryService, $zone, $deliveryFee, $grandTotal): Order {
+        $order = DB::transaction(function () use (
+            $request,
+            $store,
+            $validated,
+            $cart,
+            $fulfillmentType,
+            $deliveryService,
+            $zone,
+            $deliveryLat,
+            $deliveryLng,
+            $deliveryDistanceKm,
+            $feeCalc,
+            $deliveryFee,
+            $voucherModel,
+            $voucherDiscount,
+            $grandTotal
+        ): Order {
             $requiredByProduct = [];
             $productNames = [];
             foreach ($cart['items'] as $item) {
@@ -237,6 +537,10 @@ class CheckoutController extends Controller
                 'customer_phone' => $validated['customer_phone'],
                 'fulfillment_type' => $fulfillmentType,
                 'delivery_service' => $deliveryService,
+                'courier_provider' => $feeCalc['courier_provider'],
+                'courier_service_name' => $feeCalc['courier_service_name'],
+                'estimated_eta_minutes' => $feeCalc['eta_minutes'],
+                'ml_pricing_snapshot' => $feeCalc['ml_context'],
                 'delivery_zone_id' => $zone?->id,
                 'delivery_slot' => $validated['delivery_slot'],
                 'delivery_date' => $this->fulfillmentService->resolveDeliveryDateFromSlot($validated['delivery_slot']),
@@ -244,9 +548,15 @@ class CheckoutController extends Controller
                 'shipping_address' => $isPickup
                     ? "Ambil di {$store->name} ({$store->address})"
                     : $validated['shipping_address'],
+                'delivery_latitude' => $isPickup ? null : $deliveryLat,
+                'delivery_longitude' => $isPickup ? null : $deliveryLng,
+                'delivery_distance_km' => $isPickup ? null : $deliveryDistanceKm,
                 'notes' => $validated['notes'] ?? null,
                 'subtotal' => $cart['subtotal'],
                 'discount_amount' => $cart['savings'],
+                'voucher_id' => $voucherModel?->id,
+                'voucher_code' => $voucherModel?->code,
+                'voucher_discount' => $voucherDiscount,
                 'delivery_fee' => $deliveryFee,
                 'total_amount' => $grandTotal,
                 'payment_method' => $validated['payment_method'],
@@ -254,6 +564,10 @@ class CheckoutController extends Controller
                 'order_status' => $isCod ? 'confirmed' : 'pending',
                 'invoice_issued_at' => now(),
             ]);
+
+            if ($voucherModel && $voucherDiscount > 0) {
+                $this->voucherService->redeemLocked($voucherModel, $request->user(), $order, $voucherDiscount);
+            }
 
             foreach ($cart['items'] as $item) {
                 OrderItem::query()->create([
@@ -289,7 +603,7 @@ class CheckoutController extends Controller
         }
 
         $snapToken = null;
-        if ($order->payment_method !== 'cod') {
+        if ($order->payment_method !== 'cod' && $order->total_amount > 0) {
             $snapToken = $this->midtransService->createSnapToken($order, $order->payment_method);
             if ($snapToken) {
                 $order->update(['snap_token' => $snapToken]);
@@ -323,7 +637,7 @@ class CheckoutController extends Controller
     public function show(Request $request, string $orderNumber): View
     {
         $order = Order::query()
-            ->with(['items', 'store', 'deliveryZone', 'b2bProfile'])
+            ->with(['items', 'store', 'deliveryZone', 'b2bProfile', 'voucher'])
             ->where('order_number', $orderNumber)
             ->firstOrFail();
 
@@ -344,7 +658,7 @@ class CheckoutController extends Controller
     public function invoice(Request $request, string $orderNumber): View
     {
         $order = Order::query()
-            ->with(['items', 'store', 'b2bProfile'])
+            ->with(['items', 'store', 'b2bProfile', 'voucher'])
             ->where('order_number', $orderNumber)
             ->firstOrFail();
 
@@ -410,6 +724,7 @@ class CheckoutController extends Controller
                 'payment_status' => $locked->payment_status === 'unpaid' ? 'failed' : $locked->payment_status,
             ]);
             $locked->restoreStock($actorId);
+            $this->voucherService->releaseForOrder($locked);
 
             return ['ok' => true, 'payment_method' => $locked->payment_method];
         });
@@ -443,7 +758,10 @@ class CheckoutController extends Controller
                 return 'Pembayaran pesanan belum dikonfirmasi lunas oleh kasir/kurir.';
             }
 
-            $locked->update(['order_status' => 'completed']);
+            $locked->update(array_merge(
+                ['order_status' => 'completed'],
+                $locked->deliveryMilestoneAttributes('completed')
+            ));
 
             return null;
         });
@@ -459,7 +777,8 @@ class CheckoutController extends Controller
 
     public function simulatePayment(Request $request, string $orderNumber): RedirectResponse
     {
-        if (app()->isProduction() || config('midtrans.is_production') || $this->midtransService->isConfigured()) {
+        $demoAllowed = ! app()->isProduction() || (bool) config('app.demo_mode');
+        if (! $demoAllowed || config('midtrans.is_production') || $this->midtransService->isConfigured()) {
             abort(403, 'Simulasi pembayaran tidak tersedia saat Midtrans aktif atau di mode produksi.');
         }
 
@@ -508,7 +827,6 @@ class CheckoutController extends Controller
             return response()->json(['message' => 'Invalid signature'], 403);
         }
 
-        // Route TaniBox Subscription Webhook (prefix TBX-)
         if (str_starts_with($orderId, 'TBX-')) {
             $subscription = Subscription::query()->where('subscription_code', $orderId)->first();
             if (! $subscription) {
@@ -530,7 +848,6 @@ class CheckoutController extends Controller
             ]);
         }
 
-        // Route Retail / B2B Order Webhook (prefix TK- atau INV-)
         $order = Order::query()
             ->where('order_number', $orderId)
             ->orWhere('invoice_number', $orderId)

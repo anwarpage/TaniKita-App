@@ -9,6 +9,7 @@ use App\Services\TaniBoxService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -23,11 +24,27 @@ class TaniBoxController extends Controller
     public function index(): View
     {
         $plans = TaniBoxService::plans();
+
+        return view('tanibox.index', compact('plans'));
+    }
+
+    public function checkout(Request $request, string $plan): View
+    {
+        $plans = TaniBoxService::plans();
+        abort_unless(isset($plans[$plan]), 404);
+
+        $selectedPlan = $plans[$plan];
         $deliveryDays = TaniBoxService::deliveryDayOptions();
         $deliverySlots = TaniBoxService::deliverySlotOptions();
         $onlinePaymentMethods = MidtransService::onlinePaymentMethods();
 
-        return view('tanibox.index', compact('plans', 'deliveryDays', 'deliverySlots', 'onlinePaymentMethods'));
+        return view('tanibox.checkout', compact(
+            'plans',
+            'selectedPlan',
+            'deliveryDays',
+            'deliverySlots',
+            'onlinePaymentMethods'
+        ));
     }
 
     public function store(Request $request): RedirectResponse
@@ -107,7 +124,8 @@ class TaniBoxController extends Controller
 
     public function simulatePayment(Request $request, string $subscriptionCode): RedirectResponse
     {
-        if (app()->isProduction() || config('midtrans.is_production') || $this->midtransService->isConfigured()) {
+        $demoAllowed = ! app()->isProduction() || (bool) config('app.demo_mode');
+        if (! $demoAllowed || config('midtrans.is_production') || $this->midtransService->isConfigured()) {
             abort(403, 'Simulasi pembayaran tidak tersedia saat Midtrans aktif atau di mode produksi.');
         }
 

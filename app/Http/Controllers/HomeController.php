@@ -4,7 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\PromoCampaign;
 use App\Models\Store;
+use App\Models\Voucher;
+use App\Services\CartService;
+use App\Services\GeoRoutingService;
+use App\Services\MlServiceClient;
 use App\Services\StoreContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -16,11 +21,15 @@ class HomeController extends Controller
 {
     public function __construct(
         private StoreContext $storeContext,
+        private CartService $cartService,
+        private MlServiceClient $mlClient,
+        private GeoRoutingService $geoRoutingService,
     ) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
         $store = $this->storeContext->current();
+        $stockScope = fn ($q) => $store ? $q->where('store_id', $store->id) : $q->whereRaw('1 = 0');
 
         $categories = Category::attachLatestProductThumbnails(
             Category::query()
@@ -30,20 +39,50 @@ class HomeController extends Controller
             $store?->id
         );
 
-        $stockScope = fn ($q) => $store ? $q->where('store_id', $store->id) : $q->whereRaw('1 = 0');
+        $campaigns = PromoCampaign::query()
+            ->live()
+            ->with([
+                'products' => fn ($q) => $q->where('is_active', true)
+                    ->when($store, fn ($pq) => $pq->soldInStore($store->id))
+                    ->with(['variants', 'storeStocks' => $stockScope]),
+            ])
+            ->get();
+
+        $publicVouchers = Voucher::query()
+            ->activePublic()
+            ->limit(4)
+            ->get();
+
+        $liveCampaignScope = fn ($q) => $q->live();
 
         $flashSaleProducts = Product::query()
-            ->with(['category', 'variants', 'storeStocks' => $stockScope])
+            ->with(['category', 'variants', 'promoCampaigns' => $liveCampaignScope, 'storeStocks' => $stockScope])
             ->where('is_active', true)
             ->when($store, fn ($q) => $q->soldInStore($store->id))
             ->flashSaleForStore($store?->id)
             ->limit(5)
             ->get();
 
+        $cartProductIds = collect(array_keys($this->cartService->raw()))
+            ->map(fn ($k) => CartService::parseKey($k)[0])
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        $mlRecommendations = $this->mlClient->recommendProducts(
+            $store,
+            $request->user(),
+            $cartProductIds,
+            null,
+            'home',
+            5
+        );
+
         $shownIds = $flashSaleProducts->pluck('id')->all();
 
         $dailyNeedsProducts = Product::query()
-            ->with(['category', 'variants', 'storeStocks' => $stockScope])
+            ->with(['category', 'variants', 'promoCampaigns' => $liveCampaignScope, 'storeStocks' => $stockScope])
             ->where('is_active', true)
             ->when($store, fn ($q) => $q->soldInStore($store->id))
             ->whereNotIn('id', $shownIds)
@@ -55,7 +94,7 @@ class HomeController extends Controller
         $shownIds = array_merge($shownIds, $dailyNeedsProducts->pluck('id')->all());
 
         $freshProducts = Product::query()
-            ->with(['category', 'variants', 'storeStocks' => $stockScope])
+            ->with(['category', 'variants', 'promoCampaigns' => $liveCampaignScope, 'storeStocks' => $stockScope])
             ->where('is_active', true)
             ->when($store, fn ($q) => $q->soldInStore($store->id))
             ->whereNotIn('id', $shownIds)
@@ -67,7 +106,10 @@ class HomeController extends Controller
         return view('home', compact(
             'store',
             'categories',
+            'campaigns',
+            'publicVouchers',
             'flashSaleProducts',
+            'mlRecommendations',
             'dailyNeedsProducts',
             'freshProducts'
         ));
@@ -124,8 +166,10 @@ class HomeController extends Controller
             $store?->id
         );
 
+        $liveCampaigns = PromoCampaign::query()->live()->get();
+
         $query = Product::query()
-            ->with(['category', 'variants', 'storeStocks' => fn ($q) => $store ? $q->where('store_id', $store->id) : $q->whereRaw('1 = 0')])
+            ->with(['category', 'variants', 'promoCampaigns' => fn ($q) => $q->live(), 'storeStocks' => fn ($q) => $store ? $q->where('store_id', $store->id) : $q->whereRaw('1 = 0')])
             ->where('is_active', true)
             ->when($store, fn ($q) => $q->soldInStore($store->id));
 
@@ -158,15 +202,15 @@ class HomeController extends Controller
 
         $products = $query->paginate(15)->withQueryString();
 
-        return view('catalog', compact('store', 'categories', 'products'));
+        return view('catalog', compact('store', 'categories', 'liveCampaigns', 'products'));
     }
 
-    public function product(string $slug): View
+    public function product(Request $request, string $slug): View
     {
         $store = $this->storeContext->current();
 
         $product = Product::query()
-            ->with(['category', 'storeStocks.store', 'variants'])
+            ->with(['category', 'storeStocks.store', 'variants', 'promoCampaigns' => fn ($q) => $q->live()])
             ->where('slug', $slug)
             ->where('is_active', true)
             ->firstOrFail();
@@ -187,7 +231,7 @@ class HomeController extends Controller
                 ->map(function ($stockRow) use ($store, $product): array {
                     $altStore = $stockRow->store;
                     $distanceKm = ($store && $store->latitude !== null && $store->longitude !== null && $altStore->latitude !== null && $altStore->longitude !== null)
-                        ? $this->haversineKm($store->latitude, $store->longitude, $altStore->latitude, $altStore->longitude)
+                        ? round($this->geoRoutingService->haversineKm($store->latitude, $store->longitude, $altStore->latitude, $altStore->longitude), 1)
                         : null;
 
                     $altVariants = $product->variantsForClient($altStore->id);
@@ -205,26 +249,50 @@ class HomeController extends Controller
                 ->values();
         }
 
-        $relatedProducts = Product::query()
-            ->with(['category', 'variants', 'storeStocks' => fn ($q) => $store ? $q->where('store_id', $store->id) : $q->whereRaw('1 = 0')])
-            ->where('category_id', $product->category_id)
-            ->where('id', '!=', $product->id)
-            ->where('is_active', true)
-            ->when($store, fn ($q) => $q->soldInStore($store->id))
-            ->limit(5)
-            ->get();
+        $cartProductIds = collect(array_keys($this->cartService->raw()))
+            ->map(fn ($k) => CartService::parseKey($k)[0])
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
 
-        return view('product-detail', compact('store', 'product', 'relatedProducts', 'isSoldInCurrentStore', 'alternativeStores'));
-    }
+        $frequentlyBought = $this->mlClient->recommendProducts(
+            $store,
+            $request->user(),
+            $cartProductIds,
+            $product->id,
+            'pdp_bundle',
+            4
+        );
 
-    private function haversineKm(float $lat1, float $lon1, float $lat2, float $lon2): float
-    {
-        $earthRadiusKm = 6371.0;
-        $dLat = deg2rad($lat2 - $lat1);
-        $dLon = deg2rad($lon2 - $lon1);
-        $a = sin($dLat / 2) ** 2 + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLon / 2) ** 2;
+        $similarMl = $this->mlClient->recommendProducts(
+            $store,
+            $request->user(),
+            $cartProductIds,
+            $product->id,
+            'pdp_similar',
+            5
+        );
 
-        return round(2 * $earthRadiusKm * asin(min(1.0, sqrt($a))), 1);
+        $relatedProducts = $similarMl->isNotEmpty()
+            ? $similarMl->pluck('product')
+            : Product::query()
+                ->with(['category', 'variants', 'storeStocks' => fn ($q) => $store ? $q->where('store_id', $store->id) : $q->whereRaw('1 = 0')])
+                ->where('category_id', $product->category_id)
+                ->where('id', '!=', $product->id)
+                ->where('is_active', true)
+                ->when($store, fn ($q) => $q->soldInStore($store->id))
+                ->limit(5)
+                ->get();
+
+        return view('product-detail', compact(
+            'store',
+            'product',
+            'frequentlyBought',
+            'relatedProducts',
+            'isSoldInCurrentStore',
+            'alternativeStores'
+        ));
     }
 
     public function stores(): View

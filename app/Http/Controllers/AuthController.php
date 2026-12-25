@@ -78,7 +78,7 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('home')->with('success', 'Akun pelanggan TaniKita berhasil dibuat!');
+        return redirect()->intended(route('home'))->with('success', 'Akun pelanggan TaniKita berhasil dibuat!');
     }
 
     public function logout(Request $request): RedirectResponse

@@ -8,13 +8,17 @@ use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\MasterDataController;
 use App\Http\Controllers\Admin\OrderManagementController;
 use App\Http\Controllers\Admin\PaymentSettingController;
+use App\Http\Controllers\Admin\PromoAdminController;
 use App\Http\Controllers\Admin\TaniBoxAdminController;
 use App\Http\Controllers\Admin\TeamController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\B2bController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\EcosystemController;
+use App\Http\Controllers\GeoController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\PromoController;
 use App\Http\Controllers\StaffInvitationController;
 use App\Http\Controllers\TaniBoxController;
 use Illuminate\Support\Facades\Route;
@@ -24,7 +28,15 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/katalog', [HomeController::class, 'catalog'])->name('catalog');
 Route::get('/produk/{slug}', [HomeController::class, 'product'])->name('product.show');
 Route::get('/gerai', [HomeController::class, 'stores'])->name('stores.index');
+Route::get('/promo/{slug}', [PromoController::class, 'show'])->name('promo.show');
+Route::get('/taniexpress', [EcosystemController::class, 'taniExpress'])->name('ecosystem.taniexpress');
+Route::get('/taniwarehouse', [EcosystemController::class, 'taniWarehouse'])->name('ecosystem.taniwarehouse');
+Route::get('/tentang', [EcosystemController::class, 'about'])->name('about');
 Route::get('/api-web/search', [HomeController::class, 'searchSuggest'])->name('search.suggest');
+Route::get('/api-web/geo/search', [GeoController::class, 'search'])->middleware('throttle:45,1')->name('geo.search');
+Route::get('/api-web/geo/reverse', [GeoController::class, 'reverse'])->middleware('throttle:45,1')->name('geo.reverse');
+Route::post('/api-web/geo/route', [GeoController::class, 'route'])->middleware('throttle:60,1')->name('geo.route');
+Route::post('/api-web/delivery/optimize', [CheckoutController::class, 'optimizeDelivery'])->middleware('throttle:60,1')->name('delivery.optimize');
 Route::post('/cabang/pilih', [HomeController::class, 'switchStore'])->name('store.switch');
 
 // TaniBox (Langganan Bulanan Prepaid In-App)
@@ -70,7 +82,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/akun/tanibox/{subscription}/perpanjang', [TaniBoxController::class, 'renew'])->name('tanibox.renew');
         Route::get('/pesanan-saya', [AccountController::class, 'orders'])->name('orders.index');
 
-        // Langganan TaniBox Prepaid In-App
+        // Langganan TaniBox Prepaid In-App (Pilih Paket -> Checkout Jadwal & Bayar -> Tagihan)
+        Route::get('/tanibox/checkout/{plan}', [TaniBoxController::class, 'checkout'])->name('tanibox.checkout');
         Route::post('/tanibox/berlangganan', [TaniBoxController::class, 'store'])
             ->middleware('throttle:5,1')
             ->name('tanibox.store');
@@ -95,6 +108,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('/keranjang/{product}', [CartController::class, 'remove'])->name('cart.remove');
 
         // Checkout & Aksi Pesanan
+        Route::post('/api-web/voucher/validate', [CheckoutController::class, 'validateVoucher'])->name('voucher.validate');
         Route::post('/beli-langsung', [CheckoutController::class, 'buyNow'])->name('checkout.buy_now');
         Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
         Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
@@ -113,6 +127,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::middleware('admin:orders')->group(function () {
         Route::get('/orders', [OrderManagementController::class, 'index'])->name('orders.index');
         Route::get('/orders/export', [OrderManagementController::class, 'export'])->name('orders.export');
+        Route::post('/orders/bulk-status', [OrderManagementController::class, 'bulkStatus'])->name('orders.bulk_status');
         Route::get('/orders/{order}', [OrderManagementController::class, 'show'])->name('orders.show');
         Route::patch('/orders/{order}/status', [OrderManagementController::class, 'updateStatus'])->name('orders.status');
         Route::post('/orders/{order}/sync-midtrans', [OrderManagementController::class, 'syncMidtrans'])->name('orders.sync_midtrans');
@@ -144,6 +159,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::patch('/stores/{store}', [MasterDataController::class, 'updateBranch'])->name('stores.update');
         Route::post('/stores/{store}/zones', [MasterDataController::class, 'storeZone'])->name('stores.zones.store');
         Route::delete('/stores/zones/{zone}', [MasterDataController::class, 'destroyZone'])->name('stores.zones.destroy');
+    });
+
+    // Event Promo, Voucher & Sync ML
+    Route::middleware('admin:promos')->group(function () {
+        Route::get('/promos', [PromoAdminController::class, 'index'])->name('promos.index');
+        Route::post('/promos/campaigns', [PromoAdminController::class, 'storeCampaign'])->name('promos.campaigns.store');
+        Route::patch('/promos/campaigns/{campaign}', [PromoAdminController::class, 'updateCampaign'])->name('promos.campaigns.update');
+        Route::post('/promos/vouchers', [PromoAdminController::class, 'storeVoucher'])->name('promos.vouchers.store');
+        Route::patch('/promos/vouchers/{voucher}', [PromoAdminController::class, 'updateVoucher'])->name('promos.vouchers.update');
+        Route::delete('/promos/vouchers/{voucher}', [PromoAdminController::class, 'destroyVoucher'])->name('promos.vouchers.destroy');
+        Route::post('/promos/ml-sync', [PromoAdminController::class, 'syncMl'])->name('promos.ml_sync');
     });
 
     // Langganan TaniBox

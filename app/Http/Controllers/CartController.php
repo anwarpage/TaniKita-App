@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\CartService;
+use App\Services\MlServiceClient;
 use App\Services\StoreContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -16,14 +17,24 @@ class CartController extends Controller
     public function __construct(
         private CartService $cartService,
         private StoreContext $storeContext,
+        private MlServiceClient $mlClient,
     ) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
         $store = $this->storeContext->current();
         $cart = $this->cartService->summary($store, 'delivery');
+        $cartProductIds = collect($cart['items'])->map(fn ($item) => (int) $item['product']->id)->unique()->values()->all();
+        $upsellRecommendations = $this->mlClient->recommendProducts(
+            $store,
+            $request->user(),
+            $cartProductIds,
+            null,
+            'cart',
+            4
+        );
 
-        return view('cart', compact('store', 'cart'));
+        return view('cart', compact('store', 'cart', 'upsellRecommendations'));
     }
 
     public function state(): JsonResponse

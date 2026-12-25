@@ -154,6 +154,7 @@ class CartService
 
         return [
             'count' => $summary['count'],
+            'original_subtotal' => $summary['original_subtotal'],
             'subtotal' => $summary['subtotal'],
             'savings' => $summary['savings'],
             'delivery_fee' => $summary['delivery_fee'],
@@ -178,6 +179,8 @@ class CartService
                 'original_price' => $item['original_price'],
                 'quantity' => $item['quantity'],
                 'subtotal' => $item['subtotal'],
+                'original_subtotal' => $item['original_subtotal'],
+                'line_savings' => $item['line_savings'],
                 'available_stock' => $item['available_stock'],
             ])->values()->all(),
         ];
@@ -205,6 +208,7 @@ class CartService
 
         return [
             'items' => [],
+            'original_subtotal' => 0,
             'subtotal' => 0,
             'savings' => 0,
             'delivery_fee' => 0,
@@ -231,13 +235,19 @@ class CartService
         }
 
         $products = Product::query()
-            ->with(['category', 'variants', 'storeStocks' => fn ($q) => $store ? $q->where('store_id', $store->id) : $q->whereRaw('1 = 0')])
+            ->with([
+                'category',
+                'variants',
+                'promoCampaigns' => fn ($q) => $q->live(),
+                'storeStocks' => fn ($q) => $store ? $q->where('store_id', $store->id) : $q->whereRaw('1 = 0'),
+            ])
             ->whereIn('id', array_unique($productIds))
             ->where('is_active', true)
             ->get()
             ->keyBy('id');
 
         $items = [];
+        $originalSubtotal = 0;
         $subtotal = 0;
         $savings = 0;
         $count = 0;
@@ -280,6 +290,7 @@ class CartService
                 $totalMeasurement = "{$qty} × {$product->unit}";
             }
 
+            $lineOriginalTotal = $originalPrice * $qty;
             $lineTotal = $effectivePrice * $qty;
             $lineSavings = max(0, $originalPrice - $effectivePrice) * $qty;
 
@@ -293,9 +304,12 @@ class CartService
                 'unit_price' => $effectivePrice,
                 'original_price' => $originalPrice,
                 'subtotal' => $lineTotal,
+                'original_subtotal' => $lineOriginalTotal,
+                'line_savings' => $lineSavings,
                 'available_stock' => $availableStock,
             ];
 
+            $originalSubtotal += $lineOriginalTotal;
             $subtotal += $lineTotal;
             $savings += $lineSavings;
             $count += $qty;
@@ -305,6 +319,7 @@ class CartService
 
         return [
             'items' => $items,
+            'original_subtotal' => $originalSubtotal,
             'subtotal' => $subtotal,
             'savings' => $savings,
             'delivery_fee' => $deliveryFee,

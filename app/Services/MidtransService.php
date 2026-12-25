@@ -187,20 +187,16 @@ class MidtransService
         }
     }
 
-    public function createSnapToken(Order $order, ?string $selectedMethod = null): ?string
+    /**
+     * Builds the Snap API transaction payload with balanced item_details (including voucher discount).
+     *
+     * @return array<string, mixed>
+     */
+    public function buildSnapPayload(Order $order, ?string $selectedMethod = null): array
     {
-        if (! $this->isConfigured()) {
-            return null;
-        }
-
         $methodCode = $selectedMethod ?? $order->payment_method;
         $methods = self::paymentMethods();
 
-        if ($methodCode === 'cod' || $methodCode === 'b2b_invoice') {
-            return null;
-        }
-
-        $this->configure();
         $order->loadMissing('items');
 
         $itemDetails = [];
@@ -222,16 +218,40 @@ class MidtransService
             ];
         }
 
+        if ($order->voucher_discount > 0) {
+            $itemDetails[] = [
+                'id' => 'VOUCHER-'.mb_substr((string) ($order->voucher_code ?: 'DISC'), 0, 20),
+                'price' => -(int) $order->voucher_discount,
+                'quantity' => 1,
+                'name' => mb_substr('Diskon Voucher '.($order->voucher_code ?: ''), 0, 50),
+            ];
+        }
+
+        $itemsSum = array_reduce(
+            $itemDetails,
+            static fn (int $carry, array $row): int => $carry + ((int) $row['price'] * (int) $row['quantity']),
+            0
+        );
+        $grossAmount = (int) $order->total_amount;
+        if ($itemsSum !== $grossAmount) {
+            $itemDetails[] = [
+                'id' => 'ROUNDING-ADJ',
+                'price' => $grossAmount - $itemsSum,
+                'quantity' => 1,
+                'name' => 'Penyesuaian Total Pembayaran',
+            ];
+        }
+
         $enabledPayments = array_values(array_filter(array_column(self::onlinePaymentMethods(), 'midtrans_channel')));
 
         if ($methodCode && isset($methods[$methodCode]) && $methods[$methodCode]['midtrans_channel']) {
             $enabledPayments = [$methods[$methodCode]['midtrans_channel']];
         }
 
-        $params = [
+        return [
             'transaction_details' => [
                 'order_id' => $order->order_number,
-                'gross_amount' => (int) $order->total_amount,
+                'gross_amount' => $grossAmount,
             ],
             'customer_details' => [
                 'first_name' => $order->customer_name,
@@ -244,6 +264,21 @@ class MidtransService
                 'finish' => route('orders.show', $order->order_number),
             ],
         ];
+    }
+
+    public function createSnapToken(Order $order, ?string $selectedMethod = null): ?string
+    {
+        if (! $this->isConfigured()) {
+            return null;
+        }
+
+        $methodCode = $selectedMethod ?? $order->payment_method;
+        if ($methodCode === 'cod' || $methodCode === 'b2b_invoice') {
+            return null;
+        }
+
+        $this->configure();
+        $params = $this->buildSnapPayload($order, $methodCode);
 
         try {
             return Snap::getSnapToken($params);
@@ -280,7 +315,7 @@ class MidtransService
             ],
             'customer_details' => [
                 'first_name' => $subscription->customer_name,
-                'email' => $subscription->user?->email ?? 'pelanggan@tanikita.id',
+                'email' => $subscription->user?->email ?? 'cs@tanikita.id',
                 'phone' => $subscription->customer_phone,
             ],
             'item_details' => [[
@@ -337,6 +372,15 @@ class MidtransService
                 'description' => 'Ongkos Kirim Kurir TaniKita',
                 'quantity' => 1,
                 'price' => (int) $order->delivery_fee,
+            ];
+        }
+
+        if ($order->voucher_discount > 0) {
+            $itemDetails[] = [
+                'item_id' => 'VOUCHER-'.mb_substr((string) ($order->voucher_code ?: 'DISC'), 0, 20),
+                'description' => mb_substr('Diskon Voucher '.($order->voucher_code ?: ''), 0, 100),
+                'quantity' => 1,
+                'price' => -(int) $order->voucher_discount,
             ];
         }
 
@@ -611,6 +655,7 @@ class MidtransService
 
             if (! $wasCancelled && $orderStatus === 'cancelled') {
                 $locked->restoreStock();
+                app(VoucherService::class)->releaseForOrder($locked);
             }
 
             return $locked;
