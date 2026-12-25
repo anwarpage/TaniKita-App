@@ -74,7 +74,17 @@ class Subscription extends Model
 
     public function isOwnedBy(?User $user): bool
     {
-        return $user !== null && ($user->isStaff() || $this->user_id === $user->id);
+        if ($user === null || ! $user->is_active) {
+            return false;
+        }
+
+        if ($user->isStaff()) {
+            $scopedStoreId = $user->scopedStoreId();
+
+            return $scopedStoreId === null || $this->store_id === $scopedStoreId;
+        }
+
+        return $this->user_id === $user->id;
     }
 
     public function monthlyPrice(): int

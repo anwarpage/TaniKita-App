@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
@@ -58,6 +59,36 @@ class Product extends Model
     public function variants(): HasMany
     {
         return $this->hasMany(ProductVariant::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function promoCampaigns(): BelongsToMany
+    {
+        return $this->belongsToMany(PromoCampaign::class, 'promo_campaign_product')
+            ->withPivot(['campaign_price', 'sort_order'])
+            ->withTimestamps();
+    }
+
+    public function activeCampaignPrice(): ?int
+    {
+        if (! $this->relationLoaded('promoCampaigns')) {
+            return null;
+        }
+
+        $lowest = null;
+        foreach ($this->promoCampaigns as $campaign) {
+            if (! $campaign->isCurrentlyRunning()) {
+                continue;
+            }
+            $pivotPrice = $campaign->pivot?->campaign_price;
+            if ($pivotPrice !== null && (int) $pivotPrice > 0) {
+                $candidate = (int) $pivotPrice;
+                if ($lowest === null || $candidate < $lowest) {
+                    $lowest = $candidate;
+                }
+            }
+        }
+
+        return $lowest;
     }
 
     public function defaultVariant(): ?ProductVariant
@@ -156,12 +187,16 @@ class Product extends Model
         $isFlash = $flashConfig['is_flash_sale'];
         $branchFlashPrice = $flashConfig['flash_sale_price'];
         $hasBranchFlashOverride = $stockRow !== null && ($stockRow->is_flash_sale !== null || $stockRow->flash_sale_price !== null);
+        $campaignPrice = $this->activeCampaignPrice();
 
         if ($variants->isEmpty()) {
             $basePrice = $branchPrice ?? $this->price;
             $effectivePrice = ($isFlash && $branchFlashPrice && $branchFlashPrice < $basePrice)
                 ? $branchFlashPrice
                 : $basePrice;
+            if ($campaignPrice !== null && $campaignPrice < $effectivePrice) {
+                $effectivePrice = $campaignPrice;
+            }
             $discountPercent = ($effectivePrice < $basePrice)
                 ? (int) round((($basePrice - $effectivePrice) / $basePrice) * 100)
                 : 0;
@@ -185,8 +220,11 @@ class Product extends Model
         $flashDiscountRatio = ($isFlash && $branchFlashPrice && $branchFlashPrice < $defaultStorePrice)
             ? ($branchFlashPrice / $defaultStorePrice)
             : null;
+        $campaignDiscountRatio = ($campaignPrice !== null && $campaignPrice < $defaultStorePrice)
+            ? ($campaignPrice / $defaultStorePrice)
+            : null;
 
-        return $variants->map(function (ProductVariant $variant) use ($defaultVariant, $branchPrice, $priceRatio, $isFlash, $branchFlashPrice, $hasBranchFlashOverride, $flashDiscountRatio): array {
+        return $variants->map(function (ProductVariant $variant) use ($defaultVariant, $branchPrice, $priceRatio, $isFlash, $branchFlashPrice, $hasBranchFlashOverride, $flashDiscountRatio, $campaignPrice, $campaignDiscountRatio): array {
             $variantStorePrice = $branchPrice !== null
                 ? ($variant->id === $defaultVariant?->id
                     ? $branchPrice
@@ -207,6 +245,15 @@ class Product extends Model
                 $effectivePrice = ($variant->flash_sale_price && $variant->flash_sale_price < $variantStorePrice)
                     ? $variant->flash_sale_price
                     : $variantStorePrice;
+            }
+
+            if ($campaignDiscountRatio !== null) {
+                $variantCampaignPrice = $variant->id === $defaultVariant?->id
+                    ? $campaignPrice
+                    : max(500, (int) (round(($variantStorePrice * $campaignDiscountRatio) / 100) * 100));
+                if ($variantCampaignPrice !== null && $variantCampaignPrice < $effectivePrice) {
+                    $effectivePrice = $variantCampaignPrice;
+                }
             }
 
             $effectivePrice = min($variantStorePrice, $effectivePrice);

@@ -23,14 +23,27 @@ class Order extends Model
         'customer_phone',
         'fulfillment_type',
         'delivery_service',
+        'courier_provider',
+        'courier_service_name',
+        'estimated_eta_minutes',
+        'dispatched_at',
+        'delivered_at',
+        'actual_delivery_minutes',
+        'ml_pricing_snapshot',
         'delivery_zone_id',
         'delivery_slot',
         'delivery_date',
         'pickup_code',
         'shipping_address',
+        'delivery_latitude',
+        'delivery_longitude',
+        'delivery_distance_km',
         'notes',
         'subtotal',
         'discount_amount',
+        'voucher_id',
+        'voucher_code',
+        'voucher_discount',
         'delivery_fee',
         'total_amount',
         'payment_status',
@@ -53,8 +66,17 @@ class Order extends Model
         return [
             'subtotal' => 'integer',
             'discount_amount' => 'integer',
+            'voucher_discount' => 'integer',
             'delivery_fee' => 'integer',
             'total_amount' => 'integer',
+            'estimated_eta_minutes' => 'integer',
+            'dispatched_at' => 'datetime',
+            'delivered_at' => 'datetime',
+            'actual_delivery_minutes' => 'integer',
+            'delivery_latitude' => 'float',
+            'delivery_longitude' => 'float',
+            'delivery_distance_km' => 'float',
+            'ml_pricing_snapshot' => 'array',
             'payment_term_days' => 'integer',
             'delivery_date' => 'date',
             'payment_due_at' => 'datetime',
@@ -84,6 +106,30 @@ class Order extends Model
         return $this->belongsTo(B2bProfile::class);
     }
 
+    public function voucher(): BelongsTo
+    {
+        return $this->belongsTo(Voucher::class);
+    }
+
+    public function courierLabel(): string
+    {
+        if ($this->isPickup()) {
+            return 'Ambil di Gerai (Click & Collect)';
+        }
+
+        if ($this->courier_service_name) {
+            return $this->courier_service_name;
+        }
+
+        return match ($this->courier_provider) {
+            'gosend' => 'GoSend',
+            'grabexpress' => 'GrabExpress',
+            'paxel' => 'Paxel Cold-Chain',
+            'lalamove' => 'Lalamove',
+            default => 'TaniExpress',
+        };
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
@@ -91,7 +137,17 @@ class Order extends Model
 
     public function isOwnedBy(?User $user): bool
     {
-        return $user !== null && $user->is_active && ($user->isStaff() || $this->user_id === $user->id);
+        if ($user === null || ! $user->is_active) {
+            return false;
+        }
+
+        if ($user->isStaff()) {
+            $scopedStoreId = $user->scopedStoreId();
+
+            return $scopedStoreId === null || $this->store_id === $scopedStoreId;
+        }
+
+        return $this->user_id === $user->id;
     }
 
     public function isB2b(): bool
@@ -104,9 +160,182 @@ class Order extends Model
         return $this->fulfillment_type === 'pickup';
     }
 
+    /**
+     * Records actual dispatch/delivery timestamps and verified elapsed minutes for ML ground truth.
+     * Ignores implausible sub-10m or >180m intervals (e.g. accidental double-click transitions).
+     *
+     * @return array<string, mixed>
+     */
+    public function deliveryMilestoneAttributes(string $nextOrderStatus): array
+    {
+        if ($this->fulfillment_type !== 'delivery') {
+            return [];
+        }
+
+        $now = now();
+
+        if ($nextOrderStatus === 'out_for_delivery' && ! $this->dispatched_at) {
+            return ['dispatched_at' => $now];
+        }
+
+        if ($nextOrderStatus === 'completed' && ! $this->delivered_at) {
+            $attrs = ['delivered_at' => $now];
+
+            if ($this->dispatched_at !== null && $this->actual_delivery_minutes === null) {
+                $startTime = ($this->paid_at !== null && $this->paid_at->lt($this->dispatched_at))
+                    ? $this->paid_at
+                    : $this->dispatched_at;
+                $elapsed = (int) round($startTime->diffInMinutes($now));
+                if ($elapsed >= 10 && $elapsed <= 180) {
+                    $attrs['actual_delivery_minutes'] = $elapsed;
+                }
+            }
+
+            return $attrs;
+        }
+
+        return [];
+    }
+
+    /**
+     * Computes live online prediction-vs-actual ETA accuracy across completed local deliveries.
+     *
+     * @return array{completed_samples: int, online_mae_min: ?float, within_10m_rate: ?float}
+     */
+    public static function localEtaTelemetry(): array
+    {
+        $rows = self::query()
+            ->where('fulfillment_type', 'delivery')
+            ->where('order_status', 'completed')
+            ->whereNotNull('actual_delivery_minutes')
+            ->whereNotNull('estimated_eta_minutes')
+            ->get(['estimated_eta_minutes', 'actual_delivery_minutes']);
+
+        $count = $rows->count();
+        if ($count === 0) {
+            return [
+                'completed_samples' => 0,
+                'online_mae_min' => null,
+                'within_10m_rate' => null,
+            ];
+        }
+
+        $totalAbsError = 0;
+        $within10 = 0;
+        foreach ($rows as $row) {
+            $err = abs((int) $row->actual_delivery_minutes - (int) $row->estimated_eta_minutes);
+            $totalAbsError += $err;
+            if ($err <= 10) {
+                $within10++;
+            }
+        }
+
+        return [
+            'completed_samples' => $count,
+            'online_mae_min' => round($totalAbsError / $count, 2),
+            'within_10m_rate' => round(($within10 / $count) * 100, 1),
+        ];
+    }
+
     public function isNetTerm(): bool
     {
         return $this->payment_term_days > 0;
+    }
+
+    public function isOverdueInvoice(): bool
+    {
+        return $this->isNetTerm()
+            && $this->payment_status === 'unpaid'
+            && $this->order_status !== 'cancelled'
+            && $this->payment_due_at !== null
+            && $this->payment_due_at->isPast();
+    }
+
+    /**
+     * Determine the single deterministic next operational action for fulfillment staff.
+     *
+     * @return array{label: string, order_status: string, payment_status: ?string, tone: string}|null
+     */
+    public function nextOperationalAction(): ?array
+    {
+        if (in_array($this->order_status, ['completed', 'cancelled'], true)) {
+            return null;
+        }
+
+        $isCod = $this->payment_method === 'cod';
+        $isNet = $this->isNetTerm();
+        $canProcess = $this->payment_status === 'paid' || $isCod || $isNet;
+
+        if ($this->order_status === 'pending') {
+            if ($canProcess) {
+                return [
+                    'label' => 'Konfirmasi Pesanan',
+                    'order_status' => 'confirmed',
+                    'payment_status' => null,
+                    'tone' => 'primary',
+                ];
+            }
+
+            return null;
+        }
+
+        if ($this->order_status === 'confirmed') {
+            return [
+                'label' => 'Mulai Siapkan',
+                'order_status' => 'preparing',
+                'payment_status' => null,
+                'tone' => 'primary',
+            ];
+        }
+
+        if ($this->order_status === 'preparing') {
+            if ($this->isPickup()) {
+                return [
+                    'label' => 'Siap Diambil',
+                    'order_status' => 'ready_for_pickup',
+                    'payment_status' => null,
+                    'tone' => 'primary',
+                ];
+            }
+
+            return [
+                'label' => 'Kirim Kurir',
+                'order_status' => 'out_for_delivery',
+                'payment_status' => null,
+                'tone' => 'primary',
+            ];
+        }
+
+        if (in_array($this->order_status, ['ready_for_pickup', 'out_for_delivery'], true)) {
+            if ($isCod && $this->payment_status !== 'paid') {
+                return [
+                    'label' => 'Lunasi COD & Selesai',
+                    'order_status' => 'completed',
+                    'payment_status' => 'paid',
+                    'tone' => 'primary',
+                ];
+            }
+
+            if ($this->payment_status === 'paid' || $isNet) {
+                return [
+                    'label' => 'Tandai Selesai',
+                    'order_status' => 'completed',
+                    'payment_status' => null,
+                    'tone' => 'primary',
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Gross product total before catalog/B2B item discounts so vertical invoice math holds:
+     * grossSubtotal() - discount_amount - voucher_discount + delivery_fee === total_amount.
+     */
+    public function grossSubtotal(): int
+    {
+        return (int) $this->subtotal + max(0, (int) $this->discount_amount);
     }
 
     public function restoreStock(?int $actorId = null): void

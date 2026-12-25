@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\PromoCampaign;
 use App\Models\StockMovement;
 use App\Models\Store;
 use App\Models\StoreDeliveryZone;
@@ -17,6 +18,7 @@ use App\Models\StoreProductStock;
 use App\Models\Subscription;
 use App\Models\TaniBoxDelivery;
 use App\Models\User;
+use App\Models\Voucher;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -531,239 +533,6 @@ class DatabaseSeeder extends Seeder
         }
 
         $productsData = [
-            // === 1. SAYURAN ===
-            [
-                'category' => 'sayuran',
-                'sku' => 'TK-SYR-001',
-                'name' => 'Tomat Merah Grade A',
-                'slug' => 'tomat-merah-segar-grade-a',
-                'unit' => '500 gr',
-                'price' => 14500,
-                'flash_sale_price' => 9500,
-                'is_flash_sale' => true,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'origin' => 'Segar · Kebun Pelaihari',
-                'short_description' => 'Daging tebal, kulit kencang, panen pagi.',
-                'description' => 'Tomat merah matang pohon dari petani mitra Pelaihari. Disortir seragam setiap pagi untuk sambal, sup, tumisan, dan jus segar.',
-                'image' => 'images/products/tomat.webp',
-                'variants' => [
-                    ['label' => '250 gr', 'unit_type' => 'gram', 'unit_value' => 250, 'price' => 8000, 'flash_sale_price' => 5500, 'is_default' => false],
-                    ['label' => '500 gr', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 14500, 'flash_sale_price' => 9500, 'is_default' => true],
-                    ['label' => '1 kg', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 27500, 'flash_sale_price' => 18500, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'sayuran',
-                'sku' => 'TK-SYR-002',
-                'name' => 'Bayam Hijau Hidroponik',
-                'slug' => 'bayam-hijau-hidroponik',
-                'unit' => '1 ikat (250 gr)',
-                'price' => 8500,
-                'flash_sale_price' => 5900,
-                'is_flash_sale' => true,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'origin' => 'Hidroponik · Landasan Ulin',
-                'short_description' => 'Akar bersih tanpa tanah, bebas residu pestisida.',
-                'description' => 'Bayam hijau budidaya greenhouse hidroponik Landasan Ulin. Daun muda renyah dan disimpan di chiller 4°C hingga dikirim.',
-                'image' => 'images/products/bayam.webp',
-                'variants' => [
-                    ['label' => '1 ikat (250 gr)', 'unit_type' => 'ikat', 'unit_value' => 1, 'price' => 8500, 'flash_sale_price' => 5900, 'is_default' => true],
-                    ['label' => '2 ikat (500 gr)', 'unit_type' => 'ikat', 'unit_value' => 2, 'price' => 16000, 'flash_sale_price' => 11000, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'sayuran',
-                'sku' => 'TK-SYR-003',
-                'name' => 'Kentang Kuning Dieng Super',
-                'slug' => 'kentang-pelaihari-pilihan',
-                'unit' => '1 kg',
-                'price' => 22500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'origin' => 'Umbi Segar · Sortir Grade A',
-                'short_description' => 'Daging kuning pulen, kulit tipis, kering bersih.',
-                'description' => 'Kentang kuning ukuran sedang-besar seragam, tidak berair saat digoreng maupun dibuat perkedel dan sop daging.',
-                'image' => 'images/products/kentang.webp',
-                'variants' => [
-                    ['label' => '500 gr', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 12000, 'flash_sale_price' => null, 'is_default' => false],
-                    ['label' => '1 kg', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 22500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '2 kg', 'unit_type' => 'kg', 'unit_value' => 2, 'price' => 43000, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'sayuran',
-                'sku' => 'TK-SYR-004',
-                'name' => 'Wortel Brastagi Manis',
-                'slug' => 'wortel-brastagi-manis',
-                'unit' => '500 gr',
-                'price' => 13500,
-                'flash_sale_price' => 9200,
-                'is_flash_sale' => true,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'origin' => 'Chiller · Brastagi',
-                'short_description' => 'Oranye cerah, renyah manis untuk sup dan jus.',
-                'description' => 'Wortel Brastagi ukuran seragam dengan rasa manis alami dan tekstur garing untuk MPASI, capcay, dan jus sehat.',
-                'image' => 'images/products/wortel.webp',
-                'variants' => [
-                    ['label' => '250 gr', 'unit_type' => 'gram', 'unit_value' => 250, 'price' => 7500, 'flash_sale_price' => 5200, 'is_default' => false],
-                    ['label' => '500 gr', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 13500, 'flash_sale_price' => 9200, 'is_default' => true],
-                    ['label' => '1 kg', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 25000, 'flash_sale_price' => 17500, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'sayuran',
-                'sku' => 'TK-SYR-005',
-                'name' => 'Jagung Manis Madu Kupas',
-                'slug' => 'jagung-manis-kupas-segar',
-                'unit' => '2 pcs (750 gr)',
-                'price' => 13000,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => false,
-                'is_private_label' => false,
-                'origin' => 'Panen Pagi · Gambut',
-                'short_description' => 'Biji penuh kuning keemasan, siap rebus atau bakwan.',
-                'description' => 'Jagung manis panen petani Gambut yang sudah dikupas kulit luarnya, praktis untuk sayur bening, bakwan jagung, dan jasuke.',
-                'image' => 'images/products/jagung.webp',
-                'variants' => [
-                    ['label' => '2 pcs (750 gr)', 'unit_type' => 'pcs', 'unit_value' => 2, 'price' => 13000, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '4 pcs (1,5 kg)', 'unit_type' => 'pcs', 'unit_value' => 4, 'price' => 24500, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-
-            // === 2. BUAH-BUAHAN ===
-            [
-                'category' => 'buah-buahan',
-                'sku' => 'TK-BUH-001',
-                'name' => 'Apel Fuji SunMoon Premium',
-                'slug' => 'apel-fuji-manis-renyah',
-                'unit' => '1 kg (5–6 buah)',
-                'price' => 38500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'origin' => 'SunMoon · Chiller 4°C',
-                'short_description' => 'Garing berair, manis segar, bebas memar.',
-                'description' => 'Apel Fuji pilihan dengan daging buah renyah dan rasa manis seimbang, disimpan dalam suhu dingin terjaga.',
-                'image' => 'images/products/apel.webp',
-                'variants' => [
-                    ['label' => '500 gr (2–3 buah)', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 20500, 'flash_sale_price' => null, 'is_default' => false],
-                    ['label' => '1 kg (5–6 buah)', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 38500, 'flash_sale_price' => null, 'is_default' => true],
-                ],
-            ],
-            [
-                'category' => 'buah-buahan',
-                'sku' => 'TK-BUH-002',
-                'name' => 'Sunpride Pisang Cavendish',
-                'slug' => 'pisang-cavendish-sun-ripened',
-                'unit' => '1 sisir (1 kg)',
-                'price' => 24500,
-                'flash_sale_price' => 17900,
-                'is_flash_sale' => true,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'origin' => 'Sunpride · Dijamin Manis',
-                'short_description' => 'Kulit kuning bersih, tekstur lembut kaya kalium.',
-                'description' => 'Pisang Cavendish Sunpride matang merata untuk sarapan sehat, smoothie, maupun bekal sekolah anak.',
-                'image' => 'images/products/pisang.webp',
-                'variants' => [
-                    ['label' => '500 gr (Single Pack)', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 13500, 'flash_sale_price' => 9900, 'is_default' => false],
-                    ['label' => '1 sisir (1 kg)', 'unit_type' => 'sisir', 'unit_value' => 1, 'price' => 24500, 'flash_sale_price' => 17900, 'is_default' => true],
-                ],
-            ],
-            [
-                'category' => 'buah-buahan',
-                'sku' => 'TK-BUH-003',
-                'name' => 'Semangka Merah Tanpa Biji',
-                'slug' => 'semangka-merah-tanpa-biji',
-                'unit' => '1 buah (2,5 kg)',
-                'price' => 32000,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => false,
-                'is_private_label' => false,
-                'origin' => 'Lokal · Tanah Laut',
-                'short_description' => 'Merah menyala, manis segar & tanpa biji.',
-                'description' => 'Semangka merah non-biji panen petani Tanah Laut yang telah disortir tingkat kemanisannya.',
-                'image' => 'images/products/semangka.webp',
-                'variants' => [
-                    ['label' => '1/2 buah (1,2 kg)', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 17500, 'flash_sale_price' => null, 'is_default' => false],
-                    ['label' => '1 buah (2,5 kg)', 'unit_type' => 'buah', 'unit_value' => 1, 'price' => 32000, 'flash_sale_price' => null, 'is_default' => true],
-                ],
-            ],
-            [
-                'category' => 'buah-buahan',
-                'sku' => 'TK-BUH-004',
-                'name' => 'Anggur Autumn Crisp / Seedless',
-                'slug' => 'anggur-merah-seedless-premium',
-                'unit' => '500 gr / pack',
-                'price' => 42000,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'origin' => 'Impor · Cold Chain',
-                'short_description' => 'Tanpa biji, kulit tipis renyah dalam mika higienis.',
-                'description' => 'Anggur tanpa biji berkualitas tinggi dalam kemasan mika berventilasi agar buah tetap kencang dan manis.',
-                'image' => 'images/products/anggur.webp',
-                'variants' => [
-                    ['label' => '250 gr / pack', 'unit_type' => 'gram', 'unit_value' => 250, 'price' => 22500, 'flash_sale_price' => null, 'is_default' => false],
-                    ['label' => '500 gr / pack', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 42000, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '1 kg / pack', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 79000, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-
-            // === 3. DAGING & UNGGAS ===
-            [
-                'category' => 'daging-unggas',
-                'sku' => 'TK-DGG-001',
-                'name' => 'Daging Sapi Has Dalam (Tenderloin)',
-                'slug' => 'daging-sapi-has-dalam-tenderloin',
-                'unit' => '500 gr',
-                'price' => 76000,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'origin' => 'Chilled · Halal Bersertifikat',
-                'short_description' => 'Potongan empuk serat halus, dikemas vakum dingin.',
-                'description' => 'Daging sapi segar potongan has dalam halal dan higienis. Cocok untuk tumis sapi lada hitam, teriyaki, empal lembut, dan steak.',
-                'image' => 'images/products/daging-sapi.jpg',
-                'variants' => [
-                    ['label' => '250 gr', 'unit_type' => 'gram', 'unit_value' => 250, 'price' => 39500, 'flash_sale_price' => null, 'is_default' => false],
-                    ['label' => '500 gr', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 76000, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '1 kg', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 148000, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'daging-unggas',
-                'sku' => 'TK-DGG-002',
-                'name' => 'Japfa Best Dada Ayam Fillet',
-                'slug' => 'dada-ayam-fillet-tanpa-tulang',
-                'unit' => '500 gr / pack',
-                'price' => 33500,
-                'flash_sale_price' => 27900,
-                'is_flash_sale' => true,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'origin' => 'Japfa Best · Tanpa Tulang',
-                'short_description' => 'Dada ayam bersih tanpa kulit dan tulang, tinggi protein.',
-                'description' => 'Dada ayam boneless skinless Japfa Best berstandar NKV & Halal. Praktis langsung diiris untuk chicken katsu, tumisan, atau sop ayam.',
-                'image' => 'images/products/ayam-japfa.jpg',
-                'variants' => [
-                    ['label' => '250 gr / pack', 'unit_type' => 'gram', 'unit_value' => 250, 'price' => 17500, 'flash_sale_price' => 14900, 'is_default' => false],
-                    ['label' => '500 gr / pack', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 33500, 'flash_sale_price' => 27900, 'is_default' => true],
-                    ['label' => '1 kg / pack', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 64000, 'flash_sale_price' => 53900, 'is_default' => false],
-                ],
-            ],
-
-            // === 4. IKAN & SEAFOOD ===
             [
                 'category' => 'ikan-seafood',
                 'sku' => 'TK-IKN-001',
@@ -804,8 +573,6 @@ class DatabaseSeeder extends Seeder
                     ['label' => '500 gr / pack', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 66000, 'flash_sale_price' => null, 'is_default' => false],
                 ],
             ],
-
-            // === 5. TELUR, TAHU & TEMPE ===
             [
                 'category' => 'telur-tahu-tempe',
                 'sku' => 'TK-TLR-001',
@@ -847,8 +614,6 @@ class DatabaseSeeder extends Seeder
                     ['label' => '2 papan (700 gr)', 'unit_type' => 'papan', 'unit_value' => 2, 'price' => 16000, 'flash_sale_price' => null, 'is_default' => false],
                 ],
             ],
-
-            // === 6. BUMBU & REMPAH ===
             [
                 'category' => 'bumbu-rempah',
                 'sku' => 'TK-BMB-001',
@@ -871,49 +636,6 @@ class DatabaseSeeder extends Seeder
                 ],
             ],
             [
-                'category' => 'bumbu-rempah',
-                'sku' => 'TK-BMB-002',
-                'name' => 'Daun Seledri Sup Segar',
-                'slug' => 'daun-seledri-wangi-segar',
-                'unit' => '100 gr / pack',
-                'price' => 6500,
-                'flash_sale_price' => 4200,
-                'is_flash_sale' => true,
-                'is_featured' => false,
-                'is_private_label' => false,
-                'origin' => 'Kebun Banjarbaru',
-                'short_description' => 'Daun hijau wangi khas soto Banjar & sop bening.',
-                'description' => 'Daun seledri segar dipetik pagi hari dan dikemas rapi agar batang tidak layu.',
-                'image' => 'images/products/seledri.webp',
-                'variants' => [
-                    ['label' => '100 gr / pack', 'unit_type' => 'gram', 'unit_value' => 100, 'price' => 6500, 'flash_sale_price' => 4200, 'is_default' => true],
-                    ['label' => '250 gr / pack', 'unit_type' => 'gram', 'unit_value' => 250, 'price' => 14500, 'flash_sale_price' => 9500, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'bumbu-rempah',
-                'sku' => 'TK-BMB-003',
-                'name' => 'Cabai Rawit Hiyung / Lokal Segar',
-                'slug' => 'cabai-rawit-merah-segar',
-                'unit' => '100 gr',
-                'price' => 9500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'origin' => 'Tapin · Pedas Segar',
-                'short_description' => 'Tangkai hijau segar, pedas kuat khas Kalimantan.',
-                'description' => 'Cabai rawit petik segar petani Tapin untuk sambal acan Banjar, nasi goreng, dan lauk penyetan.',
-                'image' => 'images/products/cabai-rawit.jpg',
-                'variants' => [
-                    ['label' => '100 gr', 'unit_type' => 'gram', 'unit_value' => 100, 'price' => 9500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '250 gr', 'unit_type' => 'gram', 'unit_value' => 250, 'price' => 22500, 'flash_sale_price' => null, 'is_default' => false],
-                    ['label' => '500 gr', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 43000, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-
-            // === 7. SUSU & DAIRY (PRODUK NYATA FMCG) ===
-            [
                 'category' => 'susu-olahan',
                 'sku' => 'TK-SSU-001',
                 'name' => 'Ultra Milk Susu UHT Full Cream',
@@ -932,68 +654,6 @@ class DatabaseSeeder extends Seeder
                     ['label' => '250 ml / kotak', 'unit_type' => 'ml', 'unit_value' => 250, 'price' => 6900, 'flash_sale_price' => null, 'is_default' => false],
                     ['label' => '1 L / karton', 'unit_type' => 'liter', 'unit_value' => 1, 'price' => 21500, 'flash_sale_price' => null, 'is_default' => true],
                     ['label' => '2 L (2 × 1 L)', 'unit_type' => 'liter', 'unit_value' => 2, 'price' => 41500, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'susu-olahan',
-                'sku' => 'TK-SSU-002',
-                'name' => 'Kraft Keju Cheddar All in 1',
-                'slug' => 'keju-cheddar-olahan-blok',
-                'unit' => '150 gr / box',
-                'price' => 24500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'origin' => 'Kraft · Cheddar Blok',
-                'short_description' => 'Mudah diparut tidak mudah putus, gurih susu asli.',
-                'description' => 'Keju cheddar olahan Kraft kemasan blok praktis untuk taburan roti bakar, pisang keju Banjar, pasta, dan kue kering.',
-                'image' => 'images/products/keju-kraft.jpg',
-                'variants' => [
-                    ['label' => '150 gr / box', 'unit_type' => 'box', 'unit_value' => 1, 'price' => 24500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '2 box (300 gr)', 'unit_type' => 'box', 'unit_value' => 2, 'price' => 46900, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'susu-olahan',
-                'sku' => 'TK-SSU-003',
-                'name' => 'Cimory Greek Style Yogurt Blueberry',
-                'slug' => 'cimory-yogurt-blueberry',
-                'unit' => '120 gr / cup',
-                'price' => 11500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'origin' => 'Cimory · Chiller 4°C',
-                'short_description' => 'Yogurt kental lembut dengan selai buah blueberry asli.',
-                'description' => 'Yogurt dingin tinggi kultur baik dari Cimory dengan rasa manis asam menyegarkan untuk sarapan atau camilan sehat.',
-                'image' => 'images/products/yogurt-cimory.jpg',
-                'variants' => [
-                    ['label' => '120 gr / cup', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 11500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '4 cup (480 gr)', 'unit_type' => 'pack', 'unit_value' => 4, 'price' => 43500, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-
-            // === 8. SEMBAKO & MINYAK (PRODUK NYATA FMCG) ===
-            [
-                'category' => 'sembako-minyak',
-                'sku' => 'TK-MNY-001',
-                'name' => 'Bimoli Minyak Goreng Klasik Pouch',
-                'slug' => 'minyak-goreng-sawit-premium',
-                'unit' => '2 L / pouch',
-                'price' => 39500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'origin' => 'Indofood · Bimoli Klasik',
-                'short_description' => 'Jernih keemasan, panas stabil untuk gorengan renyah.',
-                'description' => 'Bimoli Minyak Goreng Klasik dari biji kelapa sawit pilihan melalui pemurnian multi-proses sehingga gorengan lebih garing dan tidak cepat hitam.',
-                'image' => 'images/products/bimoli-pouch.jpg',
-                'variants' => [
-                    ['label' => '1 L / pouch', 'unit_type' => 'liter', 'unit_value' => 1, 'price' => 20500, 'flash_sale_price' => null, 'is_default' => false],
-                    ['label' => '2 L / pouch', 'unit_type' => 'liter', 'unit_value' => 2, 'price' => 39500, 'flash_sale_price' => null, 'is_default' => true],
                 ],
             ],
             [
@@ -1016,27 +676,6 @@ class DatabaseSeeder extends Seeder
                     ['label' => '1 kg / pack', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 18500, 'flash_sale_price' => null, 'is_default' => true],
                 ],
             ],
-            [
-                'category' => 'sembako-minyak',
-                'sku' => 'TK-MNY-003',
-                'name' => 'Tropicana Slim Minyak Bunga Matahari',
-                'slug' => 'minyak-bunga-matahari-tropicana',
-                'unit' => '946 ml / botol',
-                'price' => 54000,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => false,
-                'is_private_label' => false,
-                'origin' => 'Nutrifood · Rendah Lemak Jenuh',
-                'short_description' => 'Minyak biji bunga matahari ringan untuk tumis & salad.',
-                'description' => 'Minyak bunga matahari tinggi Vitamin E dan rendah lemak jenuh untuk pilihan menumis harian yang lebih sehat.',
-                'image' => 'images/products/minyak-bimoli.jpg',
-                'variants' => [
-                    ['label' => '946 ml / botol', 'unit_type' => 'botol', 'unit_value' => 1, 'price' => 54000, 'flash_sale_price' => null, 'is_default' => true],
-                ],
-            ],
-
-            // === 9. BERAS & BIJI-BIJIAN ===
             [
                 'category' => 'beras-biji',
                 'sku' => 'TK-SMB-001',
@@ -1078,226 +717,6 @@ class DatabaseSeeder extends Seeder
                     ['label' => '5 kg / karung', 'unit_type' => 'kg', 'unit_value' => 5, 'price' => 86000, 'flash_sale_price' => null, 'is_default' => false],
                 ],
             ],
-
-            // === 10. SIAP MASAK & SEGAR POTONG ===
-            [
-                'category' => 'siap-masak-umkm',
-                'sku' => 'TK-RTC-001',
-                'name' => 'Paket Sayur Sop Komplit Siap Masak',
-                'slug' => 'paket-sayur-sop-komplit-tanikita',
-                'unit' => '1 pack (450 gr)',
-                'price' => 16500,
-                'flash_sale_price' => 11500,
-                'is_flash_sale' => true,
-                'is_featured' => true,
-                'is_private_label' => true,
-                'origin' => 'Dapur TaniKita · Cuci Bersih',
-                'short_description' => 'Wortel, kentang, buncis, seledri & tomat potong higienis.',
-                'description' => 'Paket sayur sop siap rebus dalam 10 menit, dicuci air mengalir dan dipotong segar setiap pagi di dapur gerai TaniKita.',
-                'image' => 'images/products/paket-sop.jpg',
-                'variants' => [
-                    ['label' => '1 pack (450 gr)', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 16500, 'flash_sale_price' => 11500, 'is_default' => true],
-                    ['label' => '2 pack (900 gr)', 'unit_type' => 'pack', 'unit_value' => 2, 'price' => 31000, 'flash_sale_price' => 22000, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'siap-masak-umkm',
-                'sku' => 'TK-PLB-001',
-                'name' => 'Nanas Madu Tamban Kupas Dingin',
-                'slug' => 'nanas-madu-kupas-segar-tanikita',
-                'unit' => '350 gr / box',
-                'price' => 17500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => true,
-                'is_private_label' => true,
-                'origin' => 'Siap Santap · Chiller 4°C',
-                'short_description' => 'Manis segar mata bersih, siap santap dari box dingin.',
-                'description' => 'Nanas madu matang pohon dikupas bersih tanpa mata dan disimpan dingin, segar dimakan langsung kapan saja.',
-                'image' => 'images/products/nanas.webp',
-                'variants' => [
-                    ['label' => '350 gr / box', 'unit_type' => 'box', 'unit_value' => 1, 'price' => 17500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '700 gr / box', 'unit_type' => 'box', 'unit_value' => 2, 'price' => 33000, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'siap-masak-umkm',
-                'sku' => 'TK-PLB-002',
-                'name' => 'Mix Buah Potong Segar Dingin',
-                'slug' => 'mix-buah-potong-segar-tanikita',
-                'unit' => '400 gr / box',
-                'price' => 22500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => true,
-                'is_private_label' => true,
-                'origin' => 'Dapur TaniKita · Siap Makan',
-                'short_description' => 'Semangka tanpa biji, nanas madu, apel Fuji & anggur.',
-                'description' => 'Empat macam buah segar dipotong dadu setiap pagi dalam kemasan food-grade dingin untuk bekal sehat di kantor.',
-                'image' => 'images/products/buah-potong.jpg',
-                'variants' => [
-                    ['label' => '400 gr / box', 'unit_type' => 'box', 'unit_value' => 1, 'price' => 22500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '800 gr / box', 'unit_type' => 'box', 'unit_value' => 2, 'price' => 42500, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-
-            // === TAMBAHAN PRODUK REALISTIS (SAYURBOX × KLIKINDOGROSIR) ===
-            [
-                'category' => 'sayuran',
-                'sku' => 'TK-SYR-006',
-                'name' => 'Kangkung Akar Hidroponik',
-                'slug' => 'kangkung-akar-hidroponik',
-                'unit' => '1 ikat (250 gr)',
-                'price' => 6500,
-                'flash_sale_price' => 4500,
-                'is_flash_sale' => true,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'b2b_min_qty' => 10,
-                'b2b_price' => 5200,
-                'origin' => 'Hidroponik · Banjarbaru',
-                'short_description' => 'Batang renyah hijau segar, bebas lumpur.',
-                'description' => 'Kangkung akar segar budidaya air bersih Banjarbaru, praktis untuk cah kangkung terasi dan plecing kangkung.',
-                'image' => 'images/products/kangkung.jpg',
-                'variants' => [
-                    ['label' => '1 ikat (250 gr)', 'unit_type' => 'ikat', 'unit_value' => 1, 'price' => 6500, 'flash_sale_price' => 4500, 'is_default' => true],
-                    ['label' => '2 ikat (500 gr)', 'unit_type' => 'ikat', 'unit_value' => 2, 'price' => 12000, 'flash_sale_price' => 8500, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'sayuran',
-                'sku' => 'TK-SYR-007',
-                'name' => 'Brokoli Hijau Segar Grade A',
-                'slug' => 'brokoli-hijau-segar-grade-a',
-                'unit' => '500 gr / bonggol',
-                'price' => 23500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'b2b_min_qty' => 6,
-                'b2b_price' => 20500,
-                'origin' => 'Dataran Tinggi · Chiller 4°C',
-                'short_description' => 'Kuntum rapat hijau tua, kaya serat & antioksidan.',
-                'description' => 'Brokoli segar pilihan dengan kuntum padat dan batang renyah untuk tumis bawang putih, sup krim, serta MPASI.',
-                'image' => 'images/products/brokoli.jpg',
-                'variants' => [
-                    ['label' => '250 gr', 'unit_type' => 'gram', 'unit_value' => 250, 'price' => 12500, 'flash_sale_price' => null, 'is_default' => false],
-                    ['label' => '500 gr', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 23500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '1 kg', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 44500, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'sayuran',
-                'sku' => 'TK-SYR-008',
-                'name' => 'Sawi Pakcoy Organik Segar',
-                'slug' => 'sawi-pakcoy-organik-segar',
-                'unit' => '250 gr / pack',
-                'price' => 9500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => false,
-                'is_private_label' => false,
-                'b2b_min_qty' => 8,
-                'b2b_price' => 8000,
-                'origin' => 'Organik · Landasan Ulin',
-                'short_description' => 'Daun mengilap, batang putih renyah manis.',
-                'description' => 'Pakcoy organik segar tanpa pestisida kimia, sangat pas untuk pakcoy siram bawang putih saus tiram.',
-                'image' => 'images/products/pakcoy.jpg',
-                'variants' => [
-                    ['label' => '250 gr / pack', 'unit_type' => 'gram', 'unit_value' => 250, 'price' => 9500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '500 gr / pack', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 18000, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'buah-buahan',
-                'sku' => 'TK-BUH-005',
-                'name' => 'Jeruk Santang Madu Manis',
-                'slug' => 'jeruk-santang-madu-manis',
-                'unit' => '500 gr / pack',
-                'price' => 26500,
-                'flash_sale_price' => 21900,
-                'is_flash_sale' => true,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'b2b_min_qty' => 8,
-                'b2b_price' => 23500,
-                'origin' => 'Impor · Chiller 4°C',
-                'short_description' => 'Kulit mudah dikupas, manis madu & minim biji.',
-                'description' => 'Jeruk Santang Madu pilihan dengan rasa manis segar dan kandungan vitamin C tinggi untuk konsumsi harian keluarga.',
-                'image' => 'images/products/jeruk-santang.jpg',
-                'variants' => [
-                    ['label' => '500 gr / pack', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 26500, 'flash_sale_price' => 21900, 'is_default' => true],
-                    ['label' => '1 kg / pack', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 49500, 'flash_sale_price' => 41500, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'buah-buahan',
-                'sku' => 'TK-BUH-006',
-                'name' => 'Alpukat Mentega Matang Pohon',
-                'slug' => 'alpukat-mentega-matang-pohon',
-                'unit' => '1 kg (2–3 buah)',
-                'price' => 36000,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'b2b_min_qty' => 6,
-                'b2b_price' => 31500,
-                'origin' => 'Pilihan · Daging Pulen Kuning',
-                'short_description' => 'Legit gurih tanpa serat, garansi matang merata.',
-                'description' => 'Alpukat mentega tua pohon berdaging kuning pekat dan creamy untuk jus, salad, maupun roti panggang kafe.',
-                'image' => 'images/products/alpukat.jpg',
-                'variants' => [
-                    ['label' => '500 gr (1–2 buah)', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 19000, 'flash_sale_price' => null, 'is_default' => false],
-                    ['label' => '1 kg (2–3 buah)', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 36000, 'flash_sale_price' => null, 'is_default' => true],
-                ],
-            ],
-            [
-                'category' => 'daging-unggas',
-                'sku' => 'TK-DGG-003',
-                'name' => 'Japfa Best Paha Ayam Fillet Tanpa Tulang',
-                'slug' => 'paha-ayam-fillet-tanpa-tulang',
-                'unit' => '500 gr / pack',
-                'price' => 35500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'b2b_min_qty' => 8,
-                'b2b_price' => 31900,
-                'origin' => 'Japfa Best · Boneless Juicy',
-                'short_description' => 'Lebih juicy & empuk untuk teriyaki, karage, dan sate.',
-                'description' => 'Paha ayam fillet tanpa tulang higienis bersertifikat Halal & NKV, cocok untuk menu rumah maupun rice bowl kafe.',
-                'image' => 'images/products/paha-ayam.jpg',
-                'variants' => [
-                    ['label' => '500 gr / pack', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 35500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '1 kg / pack', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 68500, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'daging-unggas',
-                'sku' => 'TK-DGG-004',
-                'name' => 'Daging Sapi Shortplate Slice (Yoshinoya)',
-                'slug' => 'daging-sapi-shortplate-slice',
-                'unit' => '500 gr / tray',
-                'price' => 72000,
-                'flash_sale_price' => 63900,
-                'is_flash_sale' => true,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'b2b_min_qty' => 6,
-                'b2b_price' => 64500,
-                'origin' => 'US Beef · Iris Tipis 1,5mm',
-                'short_description' => 'Marbling gurih empuk untuk shabu-shabu & grill.',
-                'description' => 'Irisan tipis daging sapi shortplate standar restoran Jepang, cepat matang dan sangat juicy untuk yakiniku serta gyudon.',
-                'image' => 'images/products/beef-shortplate.jpg',
-                'variants' => [
-                    ['label' => '250 gr / tray', 'unit_type' => 'gram', 'unit_value' => 250, 'price' => 37500, 'flash_sale_price' => 32900, 'is_default' => false],
-                    ['label' => '500 gr / tray', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 72000, 'flash_sale_price' => 63900, 'is_default' => true],
-                    ['label' => '1 kg / pack', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 139000, 'flash_sale_price' => 124900, 'is_default' => false],
-                ],
-            ],
             [
                 'category' => 'ikan-seafood',
                 'sku' => 'TK-IKN-003',
@@ -1309,59 +728,15 @@ class DatabaseSeeder extends Seeder
                 'is_flash_sale' => false,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'b2b_min_qty' => 10,
-                'b2b_price' => 21000,
                 'origin' => 'Tambak Kalsel · Siap Masak',
                 'short_description' => 'Sudah disiangi & dipotong rapi, tidak bau tanah.',
                 'description' => 'Ikan patin segar hasil budidaya air mengalir Kalimantan Selatan, dibersihkan higienis siap untuk patin baubar atau pindang kuning.',
                 'image' => 'images/products/ikan-patin.jpg',
+                'b2b_min_qty' => 10,
+                'b2b_price' => 21000,
                 'variants' => [
                     ['label' => '500 gr / pack', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 24500, 'flash_sale_price' => null, 'is_default' => true],
                     ['label' => '1 kg / pack', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 46500, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'ikan-seafood',
-                'sku' => 'TK-IKN-004',
-                'name' => 'Fillet Ikan Dori Segar Beku IQF',
-                'slug' => 'fillet-ikan-dori-segar-iqf',
-                'unit' => '500 gr / pack',
-                'price' => 31500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => false,
-                'is_private_label' => false,
-                'b2b_min_qty' => 10,
-                'b2b_price' => 27900,
-                'origin' => 'Tanpa Duri · Cold Chain',
-                'short_description' => 'Daging putih lembut tanpa duri, pas untuk fish & chips.',
-                'description' => 'Fillet ikan dori pilihan tanpa tulang dan tanpa kulit, ideal untuk dori sambal matah, asam manis, dan menu anak.',
-                'image' => 'images/products/ikan-dori.jpg',
-                'variants' => [
-                    ['label' => '500 gr / pack', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 31500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '1 kg / pack', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 59500, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'telur-tahu-tempe',
-                'sku' => 'TK-TLR-003',
-                'name' => 'Tahu Putih Sutera Organik',
-                'slug' => 'tahu-putih-sutera-organik',
-                'unit' => '1 pack (400 gr)',
-                'price' => 9500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => false,
-                'is_private_label' => false,
-                'b2b_min_qty' => 12,
-                'b2b_price' => 7900,
-                'origin' => 'Kedelai Non-GMO · Tanpa Pengawet',
-                'short_description' => 'Tekstur halus lembut, segar produksi setiap subuh.',
-                'description' => 'Tahu putih sutera higienis bebas formalin dan pemutih, nikmat untuk sup tahu, mun tahu, atau tahu goreng crispy.',
-                'image' => 'images/products/tahu-sutera.jpg',
-                'variants' => [
-                    ['label' => '1 pack (400 gr)', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 9500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '2 pack (800 gr)', 'unit_type' => 'pack', 'unit_value' => 2, 'price' => 18000, 'flash_sale_price' => null, 'is_default' => false],
                 ],
             ],
             [
@@ -1375,127 +750,16 @@ class DatabaseSeeder extends Seeder
                 'is_flash_sale' => false,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'b2b_min_qty' => 10,
-                'b2b_price' => 21500,
                 'origin' => 'Brebes · Kering & Harum',
                 'short_description' => 'Umbi padat merah keunguan, sangat harum saat digoreng.',
                 'description' => 'Bawang merah kualitas super pilihan dapur Nusantara dan restoran, kering alami dan tahan lama.',
                 'image' => 'images/products/bawang-merah.jpg',
+                'b2b_min_qty' => 10,
+                'b2b_price' => 21500,
                 'variants' => [
                     ['label' => '250 gr', 'unit_type' => 'gram', 'unit_value' => 250, 'price' => 13000, 'flash_sale_price' => null, 'is_default' => false],
                     ['label' => '500 gr', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 24500, 'flash_sale_price' => null, 'is_default' => true],
                     ['label' => '1 kg', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 47000, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'bumbu-rempah',
-                'sku' => 'TK-BMB-005',
-                'name' => 'Bawang Putih Kating Super',
-                'slug' => 'bawang-putih-kating-super',
-                'unit' => '500 gr',
-                'price' => 23500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'b2b_min_qty' => 10,
-                'b2b_price' => 20500,
-                'origin' => 'Kating Grade A · Aroma Kuat',
-                'short_description' => 'Siung besar padat, aroma gurih kuat untuk segala masakan.',
-                'description' => 'Bawang putih kating pilihan yang kering bersih, mudah dikupas, dan mengeluarkan wangi gurih khas saat ditumis.',
-                'image' => 'images/products/bawang-putih.jpg',
-                'variants' => [
-                    ['label' => '250 gr', 'unit_type' => 'gram', 'unit_value' => 250, 'price' => 12500, 'flash_sale_price' => null, 'is_default' => false],
-                    ['label' => '500 gr', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 23500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '1 kg', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 45000, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'bumbu-rempah',
-                'sku' => 'TK-BMB-006',
-                'name' => 'ABC Kecap Manis Refill Pouch',
-                'slug' => 'abc-kecap-manis-pouch-520ml',
-                'unit' => '520 ml / pouch',
-                'price' => 21500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'b2b_min_qty' => 12,
-                'b2b_price' => 19200,
-                'origin' => 'Heinz ABC · Kedelai Hitam',
-                'short_description' => 'Perasan pertama kedelai hitam, kental & kaya rasa.',
-                'description' => 'Kecap manis ABC kemasan refill hemat untuk semur, nasi goreng, sate, dan kebutuhan dapur usaha kuliner.',
-                'image' => 'images/products/kecap-abc.jpg',
-                'variants' => [
-                    ['label' => '520 ml / pouch', 'unit_type' => 'pouch', 'unit_value' => 1, 'price' => 21500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '685 ml / jumbo', 'unit_type' => 'pouch', 'unit_value' => 1, 'price' => 27500, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'susu-olahan',
-                'sku' => 'TK-SSU-004',
-                'name' => 'Greenfields Fresh Milk Pasteurisasi',
-                'slug' => 'greenfields-fresh-milk-1l',
-                'unit' => '1 L / karton',
-                'price' => 31500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'b2b_min_qty' => 12,
-                'b2b_price' => 27900,
-                'origin' => 'Greenfields · Chiller 4°C',
-                'short_description' => '100% susu sapi segar pasteurisasi favorit barista kafe.',
-                'description' => 'Greenfields Fresh Milk pasteurisasi bertekstur creamy dengan microfoam halus — pilihan utama rumah tangga & coffee shop.',
-                'image' => 'images/products/greenfields-milk.jpg',
-                'variants' => [
-                    ['label' => '1 L / karton', 'unit_type' => 'liter', 'unit_value' => 1, 'price' => 31500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '1,89 L / jug', 'unit_type' => 'botol', 'unit_value' => 1, 'price' => 56500, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'susu-olahan',
-                'sku' => 'TK-SSU-005',
-                'name' => 'Blue Band Margarin Serbaguna',
-                'slug' => 'blue-band-margarin-serbaguna-200gr',
-                'unit' => '200 gr / sachet',
-                'price' => 11500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => false,
-                'is_private_label' => false,
-                'b2b_min_qty' => 12,
-                'b2b_price' => 9800,
-                'origin' => 'Blue Band · Omega 3 & 6',
-                'short_description' => 'Gurih harum untuk olesan roti, menumis, dan kue.',
-                'description' => 'Margarin serbaguna Blue Band kaya vitamin A, B1, B2, D, dan E untuk masakan dan roti panggang yang lebih lezat.',
-                'image' => 'images/products/blueband-margarin.jpg',
-                'variants' => [
-                    ['label' => '200 gr / sachet', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 11500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '250 gr / cup', 'unit_type' => 'box', 'unit_value' => 1, 'price' => 19500, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'sembako-minyak',
-                'sku' => 'TK-MNY-004',
-                'name' => 'Bogasari Segitiga Biru Tepung Terigu',
-                'slug' => 'bogasari-segitiga-biru-1kg',
-                'unit' => '1 kg / pack',
-                'price' => 14500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'b2b_min_qty' => 12,
-                'b2b_price' => 12900,
-                'origin' => 'Bogasari · Protein Sedang',
-                'short_description' => 'Serbaguna untuk gorengan, martabak, bolu & mi.',
-                'description' => 'Tepung terigu protein sedang Segitiga Biru produksi Indofood Bogasari dengan fortifikasi zat besi, seng, dan vitamin.',
-                'image' => 'images/products/tepung-segitiga.jpg',
-                'variants' => [
-                    ['label' => '1 kg / pack', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 14500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '5 kg (5 × 1 kg)', 'unit_type' => 'kg', 'unit_value' => 5, 'price' => 69500, 'flash_sale_price' => null, 'is_default' => false],
                 ],
             ],
             [
@@ -1509,12 +773,12 @@ class DatabaseSeeder extends Seeder
                 'is_flash_sale' => false,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'b2b_min_qty' => 6,
-                'b2b_price' => 38500,
                 'origin' => 'SunCo · 5× Penyaringan',
                 'short_description' => 'Bening mengalir seperti air, sedikit nempel di makanan.',
                 'description' => 'Minyak goreng SunCo melalui 5 tahap proses penyaringan sehingga tidak mudah beku dan menjaga gorengan tetap ringan.',
                 'image' => 'images/products/sunco-minyak.jpg',
+                'b2b_min_qty' => 6,
+                'b2b_price' => 38500,
                 'variants' => [
                     ['label' => '1 L / pouch', 'unit_type' => 'liter', 'unit_value' => 1, 'price' => 21500, 'flash_sale_price' => null, 'is_default' => false],
                     ['label' => '2 L / pouch', 'unit_type' => 'liter', 'unit_value' => 2, 'price' => 41500, 'flash_sale_price' => null, 'is_default' => true],
@@ -1531,59 +795,14 @@ class DatabaseSeeder extends Seeder
                 'is_flash_sale' => false,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'b2b_min_qty' => 5,
-                'b2b_price' => 71500,
                 'origin' => 'Wilmar · Padi Pilihan',
                 'short_description' => 'Diproses teknologi Jepang, pulen alami tanpa pemutih.',
                 'description' => 'Beras Sania Premium menghasilkan nasi putih pulen yang lembut sepanjang hari untuk kebutuhan rumah tangga maupun katering.',
                 'image' => 'images/products/beras-sania.jpg',
+                'b2b_price' => 71500,
                 'variants' => [
                     ['label' => '5 kg / sak', 'unit_type' => 'kg', 'unit_value' => 5, 'price' => 76500, 'flash_sale_price' => null, 'is_default' => true],
                     ['label' => '10 kg / sak', 'unit_type' => 'kg', 'unit_value' => 10, 'price' => 149500, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'mi-makanan-kering',
-                'sku' => 'TK-MKR-001',
-                'name' => 'Indomie Mi Goreng Spesial',
-                'slug' => 'indomie-mi-goreng-spesial-pack',
-                'unit' => '5 pcs / pack',
-                'price' => 16500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'b2b_min_qty' => 8,
-                'b2b_price' => 14800,
-                'origin' => 'Indofood · Stok Favorit',
-                'short_description' => 'Mi goreng klasik Indonesia dengan bawang goreng renyah.',
-                'description' => 'Indomie Mi Goreng Spesial kemasan paket isi 5 maupun dus grosir isi 40 pcs untuk stok rumah tangga, kos, dan warung.',
-                'image' => 'images/products/indomie-goreng.jpg',
-                'variants' => [
-                    ['label' => '5 pcs / pack', 'unit_type' => 'pack', 'unit_value' => 5, 'price' => 16500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '1 Dus (40 pcs)', 'unit_type' => 'box', 'unit_value' => 1, 'price' => 122000, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'mi-makanan-kering',
-                'sku' => 'TK-MKR-002',
-                'name' => 'Mie Sedaap Goreng Original',
-                'slug' => 'mie-sedaap-goreng-original-pack',
-                'unit' => '5 pcs / pack',
-                'price' => 16000,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => false,
-                'is_private_label' => false,
-                'b2b_min_qty' => 8,
-                'b2b_price' => 14500,
-                'origin' => 'Wings Food · Kriuk-Kriuk',
-                'short_description' => 'Mi kenyal dengan taburan bawang goreng kriuk gurih.',
-                'description' => 'Mie Sedaap Goreng Original paket hemat isi 5 dan dus grosir isi 40 pcs langsung dari gudang cabang.',
-                'image' => 'images/products/miesedaap-goreng.jpg',
-                'variants' => [
-                    ['label' => '5 pcs / pack', 'unit_type' => 'pack', 'unit_value' => 5, 'price' => 16000, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '1 Dus (40 pcs)', 'unit_type' => 'box', 'unit_value' => 1, 'price' => 119000, 'flash_sale_price' => null, 'is_default' => false],
                 ],
             ],
             [
@@ -1597,451 +816,703 @@ class DatabaseSeeder extends Seeder
                 'is_flash_sale' => false,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'b2b_min_qty' => 6,
-                'b2b_price' => 38500,
                 'origin' => 'Quaker · 100% Oat Utuh',
                 'short_description' => 'Tinggi serat larut, siap seduh air panas dalam 3 menit.',
                 'description' => 'Quaker Oats Instant merah dari gandum utuh Australia untuk sarapan sehat bergizi keluarga maupun menu overnight oats.',
                 'image' => 'images/products/quaker-oats.jpg',
+                'b2b_min_qty' => 6,
+                'b2b_price' => 38500,
                 'variants' => [
                     ['label' => '200 gr / pack', 'unit_type' => 'gram', 'unit_value' => 200, 'price' => 13500, 'flash_sale_price' => null, 'is_default' => false],
                     ['label' => '800 gr / pack', 'unit_type' => 'gram', 'unit_value' => 800, 'price' => 42500, 'flash_sale_price' => null, 'is_default' => true],
                 ],
             ],
             [
-                'category' => 'minuman-kopi-teh',
-                'sku' => 'TK-MNM-001',
-                'name' => 'Kapal Api Kopi Bubuk Special',
-                'slug' => 'kapal-api-kopi-bubuk-special-165gr',
-                'unit' => '165 gr / pack',
-                'price' => 17500,
+                'category' => 'siap-masak-umkm',
+                'sku' => 'TK-RCGTFA',
+                'name' => 'Spicy Wings Fiesta 400 g',
+                'slug' => 'spicy-wings-fiesta-400-g-ghku',
+                'unit' => '400 gram / pack',
+                'price' => 57000,
                 'flash_sale_price' => null,
                 'is_flash_sale' => false,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'b2b_min_qty' => 12,
-                'b2b_price' => 15500,
-                'origin' => 'Kapal Api · Biji Pilihan',
-                'short_description' => 'Aroma kuat mantap, kopi hitam klasik favorit Indonesia.',
-                'description' => 'Kopi bubuk murni Kapal Api Special dari biji kopi pilihan yang disangrai konsisten untuk seduhan nikmat setiap pagi.',
-                'image' => 'images/products/kapal-api.jpg',
+                'origin' => 'PT Charoen Pokphand Indonesia Tbk',
+                'short_description' => 'Fiesta Spicy Wings 500 gram adalah sayap ayam goreng pedas siap saji yang terbuat dari daging ayam pilihan berkualitas tinggi dan dibalut dengan bumbu rempah pedas khas Fiesta. Setiap potongan sayap memiliki tekstur renyah di luar dan juicy di dalam,...',
+                'description' => 'Fiesta Spicy Wings 500 gram adalah sayap ayam goreng pedas siap saji yang terbuat dari daging ayam pilihan berkualitas tinggi dan dibalut dengan bumbu rempah pedas khas Fiesta. Setiap potongan sayap memiliki tekstur renyah di luar dan juicy di dalam, menghadirkan sensasi pedas gurih yang menggugah selera. Cocok dinikmati sebagai camilan, lauk makan siang, atau sajian spesial di acara keluarga. Mudah disiapkan hanya dengan digoreng hingga keemasan, Fiesta Spicy Wings menjadi pilihan praktis dan lezat bagi pecinta ayam pedas. Dikemas dalam ukuran 500 gram yang praktis dan higienis untuk stok di rumah.',
+                'image' => 'storage/products/NokpFhITmdD5c9pKJzKf32ui6hoKz3CknzAnbiAc.webp',
+                'gallery_images' => ['storage/products/Gzd4be3fLTxz73Y3kbzVJNmnOz85lUDJ6miTRERF.webp'],
                 'variants' => [
-                    ['label' => '165 gr / pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 17500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '380 gr / jumbo', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 37500, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'minuman-kopi-teh',
-                'sku' => 'TK-MNM-002',
-                'name' => 'SariWangi Teh Celup Asli 50s',
-                'slug' => 'sariwangi-teh-celup-asli-50s',
-                'unit' => '50 kantong / box',
-                'price' => 14500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => false,
-                'is_private_label' => false,
-                'b2b_min_qty' => 12,
-                'b2b_price' => 12900,
-                'origin' => 'SariWangi · 100% Teh Asli',
-                'short_description' => 'Warna cokelat keemasan & aroma teh hitam menyegarkan.',
-                'description' => 'Teh celup SariWangi isi 50 kantong dari daun teh pilihan untuk teh hangat maupun es teh manis keluarga dan resto.',
-                'image' => 'images/products/sariwangi-teh.jpg',
-                'variants' => [
-                    ['label' => '25 kantong / box', 'unit_type' => 'box', 'unit_value' => 1, 'price' => 8200, 'flash_sale_price' => null, 'is_default' => false],
-                    ['label' => '50 kantong / box', 'unit_type' => 'box', 'unit_value' => 1, 'price' => 14500, 'flash_sale_price' => null, 'is_default' => true],
-                ],
-            ],
-            [
-                'category' => 'minuman-kopi-teh',
-                'sku' => 'TK-MNM-003',
-                'name' => 'Le Minerale Air Mineral 1,5L',
-                'slug' => 'le-minerale-air-mineral-1500ml',
-                'unit' => '6 botol (1,5 L)',
-                'price' => 37500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'b2b_min_qty' => 6,
-                'b2b_price' => 33900,
-                'origin' => 'Mayora · Mineral Esensial',
-                'short_description' => 'Segar dengan segel proteksi ganda, pas untuk stok rumah.',
-                'description' => 'Air mineral Le Minerale kemasan 1,5 liter paket isi 6 botol dan karton isi 12 botol untuk kebutuhan harian serta acara.',
-                'image' => 'images/products/le-minerale.jpg',
-                'variants' => [
-                    ['label' => '6 botol (1,5 L)', 'unit_type' => 'pack', 'unit_value' => 6, 'price' => 37500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '1 Karton (12 botol)', 'unit_type' => 'box', 'unit_value' => 1, 'price' => 71000, 'flash_sale_price' => null, 'is_default' => false],
+                    ['label' => '400 gram / pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 57000, 'flash_sale_price' => null, 'is_default' => true],
                 ],
             ],
             [
                 'category' => 'siap-masak-umkm',
-                'sku' => 'TK-FRZ-001',
-                'name' => 'So Good Chicken Nugget Crispy',
-                'slug' => 'so-good-chicken-nugget-crispy-400gr',
-                'unit' => '400 gr / pack',
-                'price' => 44500,
-                'flash_sale_price' => 37900,
-                'is_flash_sale' => true,
+                'sku' => 'TK-LB0OMH',
+                'name' => 'ABC Sarden Saus Ekstra Pedas',
+                'slug' => 'abc-sarden-saus-ekstra-pedas-1uum',
+                'unit' => '155 gram/pack',
+                'price' => 18500,
+                'flash_sale_price' => null,
+                'is_flash_sale' => false,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'b2b_min_qty' => 10,
-                'b2b_price' => 38500,
-                'origin' => 'So Good · Frozen Cold Chain',
-                'short_description' => 'Daging dada ayam renyah di luar, empuk gurih di dalam.',
-                'description' => 'Chicken nugget crispy So Good siap goreng dalam 3 menit, disimpan pada suhu beku -18°C di setiap cabang TaniKita.',
-                'image' => 'images/products/sogood-nugget.jpg',
+                'origin' => 'PT Heinz ABC Indonesia',
+                'short_description' => 'ABC Sarden Saus Ekstra Pedas menawarkan rasa sarden dalam saus cabai yang lebih pedas dan menggugah selera. Bagi penggemar makanan pedas, sarden ini adalah pilihan yang sempurna untuk menemani makan dengan nasi panas atau masakan lainnya. Produk suda...',
+                'description' => 'ABC Sarden Saus Ekstra Pedas menawarkan rasa sarden dalam saus cabai yang lebih pedas dan menggugah selera. Bagi penggemar makanan pedas, sarden ini adalah pilihan yang sempurna untuk menemani makan dengan nasi panas atau masakan lainnya. Produk sudah terverifikasi halal.',
+                'image' => 'storage/products/kidcCsmQv91sSLjIGd0HgjBkZsppfPdkGkHj611M.webp',
+                'b2b_price' => 17000,
                 'variants' => [
-                    ['label' => '400 gr / pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 44500, 'flash_sale_price' => 37900, 'is_default' => true],
-                    ['label' => '800 gr (2 × 400 gr)', 'unit_type' => 'pack', 'unit_value' => 2, 'price' => 85000, 'flash_sale_price' => 73900, 'is_default' => false],
+                    ['label' => '155 gram/pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 18500, 'flash_sale_price' => null, 'is_default' => true],
+                ],
+            ],
+            [
+                'category' => 'siap-masak-umkm',
+                'sku' => 'TK-YC1VXU',
+                'name' => 'Corned Beef Pronas',
+                'slug' => 'corned-beef-pronas-blig',
+                'unit' => '340 gram/pack',
+                'price' => 44100,
+                'flash_sale_price' => null,
+                'is_flash_sale' => false,
+                'is_featured' => true,
+                'is_private_label' => false,
+                'origin' => 'PT Bahtera Wiraniaga Internusa',
+                'short_description' => 'Kornet sapi yang terbuat dari daging sapi pilihan. Dapat dimasak atau dipanaskan sebentar, diolah menjadi perkedel, campuran saus pasta, dimasak orak arik, dan lain sebagainya. Produk sudah terverifikasi halal.',
+                'description' => 'Kornet sapi yang terbuat dari daging sapi pilihan. Dapat dimasak atau dipanaskan sebentar, diolah menjadi perkedel, campuran saus pasta, dimasak orak arik, dan lain sebagainya. Produk sudah terverifikasi halal.',
+                'image' => 'storage/products/s9WTicIGHabLxmXBVjBxfF4QUojAa9AkkTgaT69N.webp',
+                'gallery_images' => ['storage/products/ChuEBiOBAe7nTedMlpB5YSjPbNM9cQR9cjXHOtRZ.webp'],
+                'b2b_price' => 40000,
+                'variants' => [
+                    ['label' => '340 gram/pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 44100, 'flash_sale_price' => null, 'is_default' => true],
+                ],
+            ],
+            [
+                'category' => 'siap-masak-umkm',
+                'sku' => 'TK-QYM56F',
+                'name' => 'Chicken Nugget Kanzler 450 g',
+                'slug' => 'chicken-nugget-kanzler-450-g-xfuu',
+                'unit' => '450 gram/pack',
+                'price' => 47900,
+                'flash_sale_price' => null,
+                'is_flash_sale' => false,
+                'is_featured' => true,
+                'is_private_label' => false,
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => 'Nugget ayam siap masak. Terbuat dari daging ayam pilihan. Teksturnya renyah di luar dan juicy di dalam. Cocok untuk camilan, bekal, atau lauk makan. Produk sudah terverifikasi halal.',
+                'description' => 'Nugget ayam siap masak. Terbuat dari daging ayam pilihan. Teksturnya renyah di luar dan juicy di dalam. Cocok untuk camilan, bekal, atau lauk makan. Produk sudah terverifikasi halal.',
+                'image' => 'storage/products/daL0NSWhJNc8IXGHmyecTcQ7yPvhEf3SvrozZgGG.webp',
+                'gallery_images' => ['storage/products/M9y1E4D3wmDOUIaM5px5lzkViat1NHqsIezwiAKo.webp', 'storage/products/KKJPd2bH3mHvuUlVSFXdUcIRMuTKItb4wwwTlNuG.webp', 'storage/products/XVZWuQ1PF8tpaCvj5otOw9k1s4NgrJBMqDw4p34T.webp'],
+                'variants' => [
+                    ['label' => '450 gram/pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 47900, 'flash_sale_price' => null, 'is_default' => true],
+                ],
+            ],
+            [
+                'category' => 'siap-masak-umkm',
+                'sku' => 'TK-LBZMVO',
+                'name' => 'Chicken Nugget So Good 400 g',
+                'slug' => 'chicken-nugget-so-good-400-g-3try',
+                'unit' => '400 gram/pack',
+                'price' => 49900,
+                'flash_sale_price' => null,
+                'is_flash_sale' => false,
+                'is_featured' => true,
+                'is_private_label' => false,
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => 'So Good Chicken Nugget 400 gram adalah nugget ayam favorit keluarga yang terbuat dari daging ayam pilihan berkualitas tinggi dan bumbu rempah yang meresap sempurna untuk menghasilkan rasa gurih, renyah di luar, dan lembut di dalam. Cocok dinikmati se...',
+                'description' => 'So Good Chicken Nugget 400 gram adalah nugget ayam favorit keluarga yang terbuat dari daging ayam pilihan berkualitas tinggi dan bumbu rempah yang meresap sempurna untuk menghasilkan rasa gurih, renyah di luar, dan lembut di dalam. Cocok dinikmati sebagai camilan, lauk makan siang, atau bekal praktis anak-anak. So Good Chicken Nugget mudah disiapkan hanya dengan digoreng sebentar, menjadikannya solusi cepat untuk sajian lezat kapan saja. Dikemas dalam ukuran 400 gram yang praktis dan higienis, produk ini hadir sebagai pilihan tepat untuk melengkapi kebutuhan dapur keluarga sehari-hari.',
+                'image' => 'storage/products/gs8zxUHT6k9ztnSo5KTnb3s0nhxAgz9zLdsZWIz1.webp',
+                'gallery_images' => ['storage/products/awrp3EfmceuNLceMm0s4wgIWyLJuk7n3211Qblu9.webp', 'storage/products/hv4ijS6juNMTbUnvBEw2nXxZLTWEPUt0XKHD5MdP.webp'],
+                'variants' => [
+                    ['label' => '400 gram/pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 49900, 'flash_sale_price' => null, 'is_default' => true],
+                ],
+            ],
+            [
+                'category' => 'minuman-kopi-teh',
+                'sku' => 'TK-XNI5HU',
+                'name' => 'Teh Kotak Jasmine',
+                'slug' => 'teh-kotak-minuman-teh-jasmine-teh-kotak-f30a',
+                'unit' => '300 ml',
+                'price' => 4400,
+                'flash_sale_price' => null,
+                'is_flash_sale' => false,
+                'is_featured' => true,
+                'is_private_label' => false,
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => 'Teh melati siap minum. Terbuat dari daun teh pilihan dan aroma bunga melati. Disajikan dingin lebih nikmat. Produk sudah terverifikasi halal.',
+                'description' => 'Teh melati siap minum. Terbuat dari daun teh pilihan dan aroma bunga melati. Disajikan dingin lebih nikmat. Produk sudah terverifikasi halal.',
+                'image' => 'storage/products/9c1zyCyv9DjG9nWG1Scm3bw4eMCESUtmfhAPg9LT.webp',
+                'gallery_images' => ['storage/products/rQvXmSrS2A8siZmb5R5qrfm4mFER0Ox0sonekmBz.webp'],
+                'variants' => [
+                    ['label' => '300 ml', 'unit_type' => 'ml', 'unit_value' => 1, 'price' => 4400, 'flash_sale_price' => null, 'is_default' => false],
                 ],
             ],
             [
                 'category' => 'sayuran',
-                'sku' => 'TK-SYR-010',
-                'name' => 'Buncis Baby Kenya Segar',
-                'slug' => 'buncis-baby-kenya-segar',
-                'unit' => '250 gr / pack',
-                'price' => 11500,
-                'flash_sale_price' => 9500,
+                'sku' => 'TK-VYFKFT',
+                'name' => 'Bayam Hijau',
+                'slug' => 'bayam-hijau-knme',
+                'unit' => '1 ikat',
+                'price' => 2500,
+                'flash_sale_price' => 1500,
                 'is_flash_sale' => true,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'b2b_min_qty' => 10,
-                'b2b_price' => 8800,
-                'origin' => 'Sayurbox Curated · Grade A',
-                'short_description' => 'Buncis baby muda renyah tanpa serat untuk tumisan cepat.',
-                'description' => 'Buncis baby pilihan panen pagi dengan tekstur renyah dan warna hijau cerah, cocok untuk tumisan, capcay, dan pelengkap hidangan sehat.',
-                'image' => 'images/products/buncis-baby.jpg',
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => 'Sedang low season, ukuran beragam dan sedikit berlubang. Namun rasa dan manfaatnya tetap sama. Cocok untuk sayur bening, tumis bayam jagung, omelet, keripik bayam, dan lain-lain. 300 gr bayam hijau dapat menjadi satu gelas bayam masak. Terdapat poten...',
+                'description' => 'Sedang low season, ukuran beragam dan sedikit berlubang. Namun rasa dan manfaatnya tetap sama. Cocok untuk sayur bening, tumis bayam jagung, omelet, keripik bayam, dan lain-lain. 300 gr bayam hijau dapat menjadi satu gelas bayam masak. Terdapat potensi kelebihan/kekurangan gramasi +-10% per pack',
+                'image' => 'storage/products/w5E3m45blVdgPnsMMpnmVQ4v2SjGp1p8iSy18IXJ.webp',
+                'gallery_images' => ['storage/products/UFATcqRTDH0a8YlzFmOEzIRt0xxUcdFeGw33dlkA.webp', 'storage/products/8aXzIVhWsIH2gH5sROdtx0MDJ6xZHBRrlirBdyEP.webp'],
                 'variants' => [
-                    ['label' => '250 gr / pack', 'unit_type' => 'gram', 'unit_value' => 250, 'price' => 11500, 'flash_sale_price' => 9500, 'is_default' => true],
-                    ['label' => '500 gr / pack', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 21500, 'flash_sale_price' => 18500, 'is_default' => false],
+                    ['label' => '1 ikat', 'unit_type' => 'ikat', 'unit_value' => 1, 'price' => 2500, 'flash_sale_price' => 1500, 'is_default' => true],
+                ],
+            ],
+            [
+                'category' => 'sayuran',
+                'sku' => 'TK-VTF2NN',
+                'name' => 'Jagung Manis Kulit',
+                'slug' => 'jagung-manis-kulit-lw56',
+                'unit' => '1 kg',
+                'price' => 3400,
+                'flash_sale_price' => 2500,
+                'is_flash_sale' => true,
+                'is_featured' => true,
+                'is_private_label' => false,
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => 'Tersedia dalam pilihan imperfect dan konvensional. Jagung manis kulit imperfect memiliki kulit yang agak terbuka. Namun kualitas, rasa, dan manfaat jagung tetap sama.
+
+Jagung manis memiliki rasa yang lebih manis dari jagung biasa. Khususnya setelah...',
+                'description' => 'Tersedia dalam pilihan imperfect dan konvensional. Jagung manis kulit imperfect memiliki kulit yang agak terbuka. Namun kualitas, rasa, dan manfaat jagung tetap sama.
+
+Jagung manis memiliki rasa yang lebih manis dari jagung biasa. Khususnya setelah dimasak. Biasa digunakan dalam berbagai masakan atau diolah sebagai jagung bakar. Masih memiliki kulit luar berwarna hijau - putih. Sehingga lebih awet dan tahan lama untuk disimpan. Terdapat potensi kelebihan/kekurangan gramasi +-10% per pack Produk ini dapat digunakan sebagai menu MPASI',
+                'image' => 'storage/products/Ch9LbREMGOwvAGxqMLP79GkwxEUzcGDO4ukWdgLP.webp',
+                'gallery_images' => ['storage/products/F5fMaEfoeIthZ3eVbnyGqoJiD6rtZTh1BqNzocLC.webp'],
+                'variants' => [
+                    ['label' => '1 kg', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 3400, 'flash_sale_price' => 2500, 'is_default' => true],
+                ],
+            ],
+            [
+                'category' => 'sayuran',
+                'sku' => 'TK-LA2DCB',
+                'name' => 'Wortel Berastagi',
+                'slug' => 'wortel-berastagi-mo6t',
+                'unit' => '1 kg',
+                'price' => 25400,
+                'flash_sale_price' => 24000,
+                'is_flash_sale' => true,
+                'is_featured' => true,
+                'is_private_label' => false,
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => 'Produk segar pilihan harian TaniKita.',
+                'description' => 'Produk segar pilihan harian TaniKita.',
+                'image' => 'storage/products/QTtZpYVHbC1FMFXgr81jAfgygdJoopn8KWsYvZJ7.webp',
+                'gallery_images' => ['storage/products/TsUSWT1esNNTYwvrotk36pCbhT2x5qnjUQNhqMvO.webp', 'storage/products/MDIotqro2DlsNgkLq8sWkYQ994RtLK2bJ2wDxiNS.webp'],
+                'variants' => [
+                    ['label' => '1 kg', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 25400, 'flash_sale_price' => 24000, 'is_default' => true],
+                ],
+            ],
+            [
+                'category' => 'sayuran',
+                'sku' => 'TK-NDXLEU',
+                'name' => 'Cabai Merah Keriting',
+                'slug' => 'cabai-merah-keriting-pohh',
+                'unit' => '50 gram/pack',
+                'price' => 5900,
+                'flash_sale_price' => 4000,
+                'is_flash_sale' => true,
+                'is_featured' => true,
+                'is_private_label' => false,
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => 'Cabai merah keriting memiliki ukuran kecil, bentuk memanjang, dan permukaan yang tidak rata. Umumnya digunakan sebagai penambah rasa pedas atau pewarna merah pada masakan. Cabai Keriting Ekonomis disarankan untuk segera diolah dan tidak disimpan lebi...',
+                'description' => 'Cabai merah keriting memiliki ukuran kecil, bentuk memanjang, dan permukaan yang tidak rata. Umumnya digunakan sebagai penambah rasa pedas atau pewarna merah pada masakan. Cabai Keriting Ekonomis disarankan untuk segera diolah dan tidak disimpan lebih dari 2 hari. Terdapat potensi kelebihan/kekurangan gramasi +-10% per pack',
+                'image' => 'storage/products/LDQNs08CKeU63fg8UyVrfP0yUtJVBaFC8uHyISDq.webp',
+                'gallery_images' => ['storage/products/vtB9eUnRVXns1Qt9G8lZhbw8SlxX1z87JVSP7f5y.webp'],
+                'variants' => [
+                    ['label' => '50 gram/pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 5900, 'flash_sale_price' => 4000, 'is_default' => true],
+                ],
+            ],
+            [
+                'category' => 'sayuran',
+                'sku' => 'TK-9HPK5V',
+                'name' => 'Paket Masak Tumis Brokoli',
+                'slug' => 'paket-masak-tumis-brokoli-pouo',
+                'unit' => '1 pack',
+                'price' => 19900,
+                'flash_sale_price' => 18000,
+                'is_flash_sale' => true,
+                'is_featured' => true,
+                'is_private_label' => false,
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => '1 Paket Masak Tumis Brokoli terdiri dari:
+-Brokoli Potong 250 gram
+-Bawang Putih 40 gram',
+                'description' => '1 Paket Masak Tumis Brokoli terdiri dari:
+-Brokoli Potong 250 gram
+-Bawang Putih 40 gram',
+                'image' => 'storage/products/34mmVStsvaweH8R6Pt8IE5tOWKiBGi9GMK0TBBOV.webp',
+                'gallery_images' => ['storage/products/cdgXsFucrBWl62GRX1ErZr9dkSgJFAxCDW2ZvsxZ.webp'],
+                'variants' => [
+                    ['label' => '1 pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 19900, 'flash_sale_price' => 18000, 'is_default' => true],
                 ],
             ],
             [
                 'category' => 'buah-buahan',
-                'sku' => 'TK-BAH-008',
-                'name' => 'Pepaya California Matang Pohon',
-                'slug' => 'pepaya-california-matang-pohon',
-                'unit' => '1 pcs (±1 kg)',
-                'price' => 16500,
-                'flash_sale_price' => 13900,
+                'sku' => 'TK-SKBUKA',
+                'name' => 'Mangga Harum Manis',
+                'slug' => 'mangga-harum-manis-zwes',
+                'unit' => '1 pcs',
+                'price' => 8900,
+                'flash_sale_price' => 8000,
                 'is_flash_sale' => true,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'b2b_min_qty' => 8,
-                'b2b_price' => 12500,
-                'origin' => 'Kebun Nusantara · Manis Alami',
-                'short_description' => 'Daging buah merah oranye tebal, manis segar kaya serat.',
-                'description' => 'Pepaya California matang pohon pilihan dengan rasa manis alami dan daging buah lembut, disortir ketat di ruang dingin.',
-                'image' => 'images/products/pepaya-california.jpg',
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => 'Sesuai namanya, Mangga Harum Manis memiliki aroma harum yang khas dengan rasa yang sangat manis ketika sudah matang sempurna. Cocok dibuat jus, dimakan sebagai camilan sehat, dibuat selai, atau kreasi lainnya.
+
+Mangga akan maksimal matang pada hari...',
+                'description' => 'Sesuai namanya, Mangga Harum Manis memiliki aroma harum yang khas dengan rasa yang sangat manis ketika sudah matang sempurna. Cocok dibuat jus, dimakan sebagai camilan sehat, dibuat selai, atau kreasi lainnya.
+
+Mangga akan maksimal matang pada hari ke-3 dan dapat dicek secara berkala. 
+
+Terdapat potensi kelebihan/kekurangan gramasi +-10% per pack.',
+                'image' => 'storage/products/v7A2dImEDhv8QiKieRgMhz4Oxqueg4kNvBs1M1nx.webp',
+                'gallery_images' => ['storage/products/yUqtRMIgir5zdHtpDOjFpz6FqcwYv3gAIPOUaAdf.webp', 'storage/products/RIteetWQE6S3IvrnE37du07zqjW2JCNF5BSvlmTN.webp'],
                 'variants' => [
-                    ['label' => '1 pcs (±1 kg)', 'unit_type' => 'buah', 'unit_value' => 1, 'price' => 16500, 'flash_sale_price' => 13900, 'is_default' => true],
+                    ['label' => '1 pcs', 'unit_type' => 'pcs', 'unit_value' => 1, 'price' => 8900, 'flash_sale_price' => null, 'is_default' => false],
+                    ['label' => '1 kg', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 26500, 'flash_sale_price' => null, 'is_default' => false],
+                ],
+            ],
+            [
+                'category' => 'buah-buahan',
+                'sku' => 'TK-ZSCXYJ',
+                'name' => 'Pisang Cavendish',
+                'slug' => 'pisang-cavendish-gu0f',
+                'unit' => '500 gram/pack',
+                'price' => 13500,
+                'flash_sale_price' => 10000,
+                'is_flash_sale' => true,
+                'is_featured' => true,
+                'is_private_label' => false,
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => 'Pisang Cavendish Imperfect adalah pisang cavendish yang memiliki defect dan tidak full sisir, namun masih layak untuk dikonsumsi.
+
+Pisang Cavendish RTE (ready to eat) adalah pisang siap untuk dikonsumsi tanpa perlu menunggu matang dan memiliki kuli...',
+                'description' => 'Pisang Cavendish Imperfect adalah pisang cavendish yang memiliki defect dan tidak full sisir, namun masih layak untuk dikonsumsi.
+
+Pisang Cavendish RTE (ready to eat) adalah pisang siap untuk dikonsumsi tanpa perlu menunggu matang dan memiliki kulit kuning ada bercak hitam, berdaging putih, juga memiliki rasa manis yang lembut di mulut.
+
+Pisang cavendish memiliki tekstur yang lembut dan rasanya manis. Cocok untuk sarapan, bekal, atau sebagai topping smoothies dan makanan lainnya. Kulit pisang cenderung kuning mulus, namun ada juga yang memiliki sedikit bercak hitam. Produk ini dapat digunakan sebagai menu MPASI. Tunggu 2-3 hari agar matang sempurna. 
+
+Terdapat potensi kelebihan/kekurangan gramasi +-10% per pack.',
+                'image' => 'storage/products/ioKNG9TpXeNkk518txyggyz3Esv4H7BurqkJ1TK2.webp',
+                'gallery_images' => ['storage/products/OOlqkIfiX3SKb1mf1Mou7RHmmGwasnBWMLSDqhhH.webp', 'storage/products/tC8rfqTjxA7TpON8X6f7qik4jArTlCfQ11fQT0gr.webp'],
+                'variants' => [
+                    ['label' => '500 gram/pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 13500, 'flash_sale_price' => 10000, 'is_default' => true],
+                ],
+            ],
+            [
+                'category' => 'buah-buahan',
+                'sku' => 'TK-VM7FTT',
+                'name' => 'Bundle 2 Strawberry Golden Berries',
+                'slug' => 'bundle-2-strawberry-golden-berries-zunp',
+                'unit' => '250 gr',
+                'price' => 57600,
+                'flash_sale_price' => null,
+                'is_flash_sale' => false,
+                'is_featured' => true,
+                'is_private_label' => false,
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => 'Pada foto terakhir sebagai perbandingan antara Strawberry Golden Berries-Celebrations-Sweethearts (kiri-kanan).
+
+Ditanam secara hidroponik. Lebih segar, sehat, dan berkualitas. Strawberry Golden Berries Hidroponik memiliki warna merah dengan biji k...',
+                'description' => 'Pada foto terakhir sebagai perbandingan antara Strawberry Golden Berries-Celebrations-Sweethearts (kiri-kanan).
+
+Ditanam secara hidroponik. Lebih segar, sehat, dan berkualitas. Strawberry Golden Berries Hidroponik memiliki warna merah dengan biji kuning kecil. Daging buah juicy dengan rasa manis cenderung asam segar. Cocok untuk camilan, selai, smoothies, jus, dan berbagai kreasi lainnya.
+
+Terdapat potensi kelebihan/kekurangan gramasi +-10% per pack.',
+                'image' => 'storage/products/EQAS5zZZsgYsKsQNAQMldbD6KBD2O5C3DwC1hhVp.webp',
+                'gallery_images' => ['storage/products/ENWpaPSCgdNCX1Uqov9tpVvRoeGTO1wBJqrON9Iy.webp', 'storage/products/ByPDeSmKoYrROTzNEdGg8ZUs8FJB89gcIj6kuspS.webp'],
+                'variants' => [
+                    ['label' => '250 gr', 'unit_type' => 'gram', 'unit_value' => 250, 'price' => 57600, 'flash_sale_price' => null, 'is_default' => false],
+                    ['label' => '250 gram / pack', 'unit_type' => 'pack', 'unit_value' => 2, 'price' => 109900, 'flash_sale_price' => null, 'is_default' => false],
+                ],
+            ],
+            [
+                'category' => 'buah-buahan',
+                'sku' => 'TK-BGX3FT',
+                'name' => 'Apel Fuji Blush Impor',
+                'slug' => 'apel-fuji-blush-impor-ldjp',
+                'unit' => '1 kg',
+                'price' => 78800,
+                'flash_sale_price' => null,
+                'is_flash_sale' => false,
+                'is_featured' => true,
+                'is_private_label' => false,
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => 'Apel Fuji Blush asal RRC. Apel Fuji Blush memiliki ukuran yang lebih besar dengan rasa yang lebih manis dibandingkan varietas Fuji lainnya. Teksturnya crunchy dengan sentuhan asam segar yang seimbang, serta aroma yang lebih harum dibanding Fuji biasa...',
+                'description' => 'Apel Fuji Blush asal RRC. Apel Fuji Blush memiliki ukuran yang lebih besar dengan rasa yang lebih manis dibandingkan varietas Fuji lainnya. Teksturnya crunchy dengan sentuhan asam segar yang seimbang, serta aroma yang lebih harum dibanding Fuji biasa.
+
+Apel Fuji Blush Ekonomis merupakan Apel Fuji Blush Impor yang memiliki defect yang TIDAK mempengaruhi daging buah. Disarankan untuk mengupas kulit untuk mengkonsumsinya. Defect yang terdapat pada grade Ekonomis adalah scab, black spot, memar, dan luka gores. 
+
+Terdapat potensi kelebihan/kekurangan gramasi +-10% per pack.',
+                'image' => 'storage/products/slj0WEEAZfpSIH3qGxMOm5XUv9golAyDMGBAxBYk.webp',
+                'gallery_images' => ['storage/products/wduC2slvcnPE1XligjC2BZenngSWzYfIIe5ONZjQ.webp', 'storage/products/ACinIa1q61NDTmX8tA8JpGOmkHIzAFpf8TRaWCKU.webp'],
+                'variants' => [
+                    ['label' => '1 kg', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 78800, 'flash_sale_price' => null, 'is_default' => true],
+                ],
+            ],
+            [
+                'category' => 'buah-buahan',
+                'sku' => 'TK-S4VLP5',
+                'name' => 'Pepaya California',
+                'slug' => 'pepaya-california-jhfu',
+                'unit' => '1 pcs',
+                'price' => 21900,
+                'flash_sale_price' => null,
+                'is_flash_sale' => false,
+                'is_featured' => true,
+                'is_private_label' => false,
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => 'Tersedia dalam pilihan konvensional dan imperfect. Pepaya imperfect memiliki bercak di kulitnya. Pepaya California perlu ditunggu 2-3 hari agar matang sempurna.
+
+Kulit pepaya california berwarna hijau dan akan menguning ketika menuju matang. Terkad...',
+                'description' => 'Tersedia dalam pilihan konvensional dan imperfect. Pepaya imperfect memiliki bercak di kulitnya. Pepaya California perlu ditunggu 2-3 hari agar matang sempurna.
+
+Kulit pepaya california berwarna hijau dan akan menguning ketika menuju matang. Terkadang ditemukan bagian buah yang cekung/seperti bonyok yang masih menjadi normal selagi tidak lunak karena tidak mempengaruhi daging buah. Ukurannya pas untuk 1-2 orang. Rasanya manis, lezat, dan segar. Cocok untuk dimakan langsung,dijadikan camilan sehat, dibuat jus, atau dessert.
+
+Terdapat potensi kelebihan/kekurangan gramasi +-10% per pack.',
+                'image' => 'storage/products/XlK23OQkVGzoJ9TME72ex6RVgQWoK39bLYTNDWKR.webp',
+                'gallery_images' => ['storage/products/Aozg5TSdy3PTH7kc9qtP0KofGDy6UZjEz22NpRyd.webp', 'storage/products/gqXVMGsN1qCI3GbYyriUQaeRtBtFXjaMOI8jypZl.webp'],
+                'variants' => [
+                    ['label' => '1 pcs', 'unit_type' => 'pcs', 'unit_value' => 1, 'price' => 21900, 'flash_sale_price' => null, 'is_default' => false],
+                    ['label' => '1 kg', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 30000, 'flash_sale_price' => null, 'is_default' => false],
                 ],
             ],
             [
                 'category' => 'daging-unggas',
-                'sku' => 'TK-DGG-005',
-                'name' => 'Sayap Ayam Segar Potong (Chicken Wings)',
-                'slug' => 'sayap-ayam-segar-potong',
-                'unit' => '500 gr / pack',
-                'price' => 27500,
+                'sku' => 'TK-WCXVBZ',
+                'name' => 'Healti Ciken Boneless Dada Skinless Probiotik',
+                'slug' => 'healti-ciken-boneless-dada-skinless-probiotik-k4fg',
+                'unit' => '500 gram/pack',
+                'price' => 50900,
                 'flash_sale_price' => null,
                 'is_flash_sale' => false,
-                'is_featured' => false,
+                'is_featured' => true,
                 'is_private_label' => false,
-                'b2b_min_qty' => 10,
-                'b2b_price' => 24000,
-                'origin' => 'Bestchicken · Cold Chain 4°C',
-                'short_description' => 'Sayap ayam segar utuh higienis siap marinasi dan panggang.',
-                'description' => 'Potongan sayap ayam segar bersertifikat Halal MUI, dicuci higienis dan dikemas vakum rantai dingin.',
-                'image' => 'images/products/sayap-ayam.jpg',
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => 'Origin : Local/Indonesia
+Fat Ratio : +/- 3 gram lemak per 100 gram
+Gramation : 250 gram & 500 gram
+Glazing : 5-10%
+Part : Boneless Breast Skinless
+Item Size : P 28, L 20, T 2 cm 
+Item pcs/packs : 1
+Packaging : Non Vacuum with PI 0.7mm
+
+Ayam...',
+                'description' => 'Origin : Local/Indonesia
+Fat Ratio : +/- 3 gram lemak per 100 gram
+Gramation : 250 gram & 500 gram
+Glazing : 5-10%
+Part : Boneless Breast Skinless
+Item Size : P 28, L 20, T 2 cm 
+Item pcs/packs : 1
+Packaging : Non Vacuum with PI 0.7mm
+
+Ayam Probiotik Healti Ciken. Selama pemeliharaan diberikan probiotik dan Herbal produk, bebas Hormon, bebas flu burung, bebas residu antinbiotik, tanpa bahan kimia berbahanya.
+Setifikan NKV Kelas 1+ (Siap eksport)
+Memiliki Juru potong halal bersertifikat MUI langsung.
+Dari peternakan sendiri dan bukan pengepul, diawasi dokter hewan.
+Lebih Juicy, lebih rendah lemak, dan lebih sehat dari ayam broiler biasa.',
+                'image' => 'storage/products/fF8ObZzZA0XVDXhG8RIrvleKPfqQ96xP4hmmjCCm.webp',
+                'gallery_images' => ['storage/products/Ib6hf8FpSAtutL6JXHAvJHt9lJZ0XlfaIidLUkG6.webp'],
                 'variants' => [
-                    ['label' => '500 gr / pack', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 27500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '1 kg / pack', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 52000, 'flash_sale_price' => null, 'is_default' => false],
+                    ['label' => '500 gram/pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 50900, 'flash_sale_price' => null, 'is_default' => true],
+                ],
+            ],
+            [
+                'category' => 'daging-unggas',
+                'sku' => 'TK-CS1HSE',
+                'name' => 'Tanikita Dada Ayam Slice',
+                'slug' => 'tanikita-dada-ayam-slice-ocdy',
+                'unit' => '250 gram/pack',
+                'price' => 23900,
+                'flash_sale_price' => null,
+                'is_flash_sale' => false,
+                'is_featured' => true,
+                'is_private_label' => false,
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => 'Origin : Local/Indonesia
+Fat Ratio : +/- 14.5 gram lemak per 100 gram
+Gramation : 250 gram
+Glazing : 5-10%
+Part : Boneless Breast skinless
+Item Size : p 12 sd 15 l 3 sd 4 t 1 sd 3 
+Item pcs/packs : 4 sd 6
+Packaging : Non Vacuum with PI 0.7mm...',
+                'description' => 'Origin : Local/Indonesia
+Fat Ratio : +/- 14.5 gram lemak per 100 gram
+Gramation : 250 gram
+Glazing : 5-10%
+Part : Boneless Breast skinless
+Item Size : p 12 sd 15 l 3 sd 4 t 1 sd 3 
+Item pcs/packs : 4 sd 6
+Packaging : Non Vacuum with PI 0.7mm
+
+Sayurbox Value Dada Ayam Slice 250 gram adalah potongan dada ayam segar yang telah diiris tipis sehingga lebih praktis dan cepat dimasak. Dagingnya rendah lemak, tinggi protein, dan memiliki tekstur lembut yang cocok untuk berbagai olahan seperti tumis, teriyaki, yakiniku, atau menu meal prep harian. Diproses secara higienis dan dikemas rapi untuk menjaga kesegaran, produk ini menjadi pilihan ekonomis dan efisien untuk kebutuhan masak sehari-hari keluarga.',
+                'image' => 'storage/products/yBStmsQoWINod3nubpAFKTcbprsrBIbHxsCaStVG.webp',
+                'gallery_images' => ['storage/products/O84XifrGWzDGtRLpL6DTi0nM18aAA8fdREAJ9YXe.webp'],
+                'variants' => [
+                    ['label' => '250 gram/pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 23900, 'flash_sale_price' => null, 'is_default' => true],
+                ],
+            ],
+            [
+                'category' => 'daging-unggas',
+                'sku' => 'TK-QECVRT',
+                'name' => 'Rib Eye Grassfed',
+                'slug' => 'rib-eye-grassfed-jmvg',
+                'unit' => '200 gr',
+                'price' => 87500,
+                'flash_sale_price' => null,
+                'is_flash_sale' => false,
+                'is_featured' => true,
+                'is_private_label' => false,
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => 'Rib Eye Grassfed ini adalah potongan daging sapi premium asal Australia dengan berat sekitar 200 gram. Dengan rasio lemak 5-10% dan nol persen glazing, daging sapi grassfed ini dikemas vakum untuk menjaga kualitasnya tetap prima dan siap diolah.
+
+P...',
+                'description' => 'Rib Eye Grassfed ini adalah potongan daging sapi premium asal Australia dengan berat sekitar 200 gram. Dengan rasio lemak 5-10% dan nol persen glazing, daging sapi grassfed ini dikemas vakum untuk menjaga kualitasnya tetap prima dan siap diolah.
+
+Potongan rib eye ini sangat ideal untuk hidangan steak di rumah. Cukup masak sesuai selera untuk mendapatkan hidangan daging sapi yang empuk dan kaya rasa, cocok untuk makan malam spesial atau kumpul keluarga.
+
+BPOM: UPD-3674030-022',
+                'image' => 'storage/products/mW61RAFiSjGxNFcAh33lWIRlX0ZG4NNKVcQHSx6t.webp',
+                'variants' => [
+                    ['label' => '200 gr', 'unit_type' => 'gram', 'unit_value' => 200, 'price' => 87500, 'flash_sale_price' => null, 'is_default' => true],
+                ],
+            ],
+            [
+                'category' => 'daging-unggas',
+                'sku' => 'TK-EIKTUV',
+                'name' => 'Daging Sapi Sop',
+                'slug' => 'daging-sapi-sop-froz',
+                'unit' => '250 gr',
+                'price' => 31000,
+                'flash_sale_price' => null,
+                'is_flash_sale' => false,
+                'is_featured' => true,
+                'is_private_label' => false,
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => 'Origin : Australia
+Fat Ratio : 20-30%
+Gramation : 200 - 250 gram
+Glazing : 5-10%
+Part : Triming 
+Item Size : (250 gr = P 3, L 7 cm)
+Item pcs/packs : (250 gr = 2-6 Pcs)
+Packaging : Vacuum Pack
+
+Daging Sapi Sop adalah potongan daging sapi pili...',
+                'description' => 'Origin : Australia
+Fat Ratio : 20-30%
+Gramation : 200 - 250 gram
+Glazing : 5-10%
+Part : Triming 
+Item Size : (250 gr = P 3, L 7 cm)
+Item pcs/packs : (250 gr = 2-6 Pcs)
+Packaging : Vacuum Pack
+
+Daging Sapi Sop adalah potongan daging sapi pilihan yang dipotong khusus untuk menghasilkan tekstur empuk dan kuah kaldu gurih saat dimasak. Cocok diolah menjadi sop bening, sup sayuran, atau soto dengan rasa yang kaya dan alami. Diproses secara higienis dari daging sapi segar berkualitas, produk ini praktis digunakan dan menjadi pilihan tepat untuk hidangan hangat dan bergizi bagi keluarga. 
+
+Mengapa Daging Sapi Bisa Menghitam?
+
+1. Reaksi Oksidasi Alami
+Warna daging sapi bisa berubah menjadi lebih gelap karena reaksi oksidasi dari mioglobin protein yang memberi warna merah pada daging. Ini adalah hal alami, dan tidak perlu khawatir, selama aroma daging masih segar, tidak berlendir dan berbau busuk daging tersebut masih aman untuk dikonsumsi.
+
+2. Kemasan Vakum / Frozen
+Daging dalam kemasan vakum sering tampak lebih gelap karena minim oksigen. Setelah dibuka dan terkena udara, warnanya bisa kembali merah.
+
+3. Selain itu, warna daging dipengaruhi oleh beberapa faktor seperti jenis kelamin, spesies, dan usia sapi dapat mempengaruhi warna daging menjadi lebih gelap.',
+                'image' => 'storage/products/NJe6QGDGQaz4stgulUDx8ojJqrHXefVCpQsWWEcs.webp',
+                'gallery_images' => ['storage/products/YydmHQb2rw52XV6edP1BXmFSyXicvVf15bjVfLSH.webp', 'storage/products/N2BHdz3o4zXrnF3hZ5KTCqd8jwkVOlvknLDI5DON.webp'],
+                'variants' => [
+                    ['label' => '250 gr', 'unit_type' => 'gram', 'unit_value' => 250, 'price' => 31000, 'flash_sale_price' => null, 'is_default' => true],
+                    ['label' => '500 gr', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 62900, 'flash_sale_price' => null, 'is_default' => false],
+                ],
+            ],
+            [
+                'category' => 'daging-unggas',
+                'sku' => 'TK-G38FXU',
+                'name' => 'Natural Poultry Dada Tenderloin Organic Probiotic 500 gram',
+                'slug' => 'natural-poultry-dada-tenderloin-organic-probiotic-500-gram-d62f',
+                'unit' => '500 gr',
+                'price' => 66000,
+                'flash_sale_price' => null,
+                'is_flash_sale' => false,
+                'is_featured' => true,
+                'is_private_label' => false,
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => 'Origin : Local/Indonesia
+Fat Ratio : +/- (1) gram lemak per (100) gram
+Gramation :  490 sd 520 gram
+Glazing : (3) - (5) %
+Part : Dada has dalam
+Item Size : 18 , 15 , 5  cm
+Item pcs/packs : (14) sd (17) (500 grm)
+Packaging : Non Vacuum with PI...',
+                'description' => 'Origin : Local/Indonesia
+Fat Ratio : +/- (1) gram lemak per (100) gram
+Gramation :  490 sd 520 gram
+Glazing : (3) - (5) %
+Part : Dada has dalam
+Item Size : 18 , 15 , 5  cm
+Item pcs/packs : (14) sd (17) (500 grm)
+Packaging : Non Vacuum with PI 0.7mm
+
+Natural Poultry Paha Ayam Parting Probiotik Organik 1 kg adalah pilihan sempurna untuk hidangan lezat dan sehat. Terbuat dari ayam probiotik yang dipelihara secara organik tanpa antibiotik, hormon, atau bahan kimia tambahan. Dagingnya lebih empuk, juicy, dan memiliki cita rasa alami yang khas. Dipotong rapi dan higienis agar mudah diolah untuk berbagai masakan seperti ungkep, goreng, bakar, atau panggang. Kaya protein, rendah residu, dan 100% halal, menjadikannya pilihan aman dan bergizi untuk keluarga.
+
+
+Potongan dada tenderloin ayam organik pilihan tanpa kulit dan tulang. Dipelihara secara alami menggunakan pakan probiotik, bebas dari antibiotik, suntik hormon, dan bahan kimia. Bertekstur empuk, rendah lemak, kaya protein, serta tidak amis. Sangat ideal untuk menu MPASI bayi, diet, maupun konsumsi harian sehat.
+
+Berat: 500 gram
+Kode Produk: KD 317202-032
+
+Cara Simpan:
+
+Freezer (≤ -18°C): Tahan hingga 6 bulan.
+Chiller (0°C – 4°C): Tahan 1–2 hari jika akan segera dimasak.
+Pencairan (Thawing): Pindahkan dari freezer ke chiller semalam sebelum diolah.',
+                'image' => 'storage/products/tIO05wtbXPIHbeA2dFUlj5lxGBXqfmrFSpBILIv0.webp',
+                'variants' => [
+                    ['label' => '500 gr', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 66000, 'flash_sale_price' => null, 'is_default' => true],
+                ],
+            ],
+            [
+                'category' => 'ikan-seafood',
+                'sku' => 'TK-9OGBOY',
+                'name' => 'Ikan Bandeng Cabut Duri 250 gram',
+                'slug' => 'ikan-bandeng-cabut-duri-250-gram-4dkq',
+                'unit' => '250 gr',
+                'price' => 24000,
+                'flash_sale_price' => null,
+                'is_flash_sale' => false,
+                'is_featured' => true,
+                'is_private_label' => false,
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => 'Ikan bandeng segar berkualitas yang telah melalui proses pembersihan sisik dan pencabutan duri secara teliti sehingga aman dan nyaman dikonsumsi seluruh anggota keluarga, termasuk anak-anak dan lansia. Dagingnya gurih, lembut, dan siap diolah menjadi...',
+                'description' => 'Ikan bandeng segar berkualitas yang telah melalui proses pembersihan sisik dan pencabutan duri secara teliti sehingga aman dan nyaman dikonsumsi seluruh anggota keluarga, termasuk anak-anak dan lansia. Dagingnya gurih, lembut, dan siap diolah menjadi bandeng goreng, bakar, pepes, maupun tim.
+Berat: 250 gram
+
+Cara Simpan: 
+Simpan di dalam freezer pada suhu -18°C atau lebih rendah. Pindahkan ke bagian chiller beberapa jam sebelum dimasak agar proses pencairan merata tanpa merusak serat ikan.',
+                'image' => 'storage/products/Pob4aRDL0S3OQgWRYORIk9sAx7oNTWhfMGaRexTT.webp',
+                'variants' => [
+                    ['label' => '250 gr', 'unit_type' => 'gram', 'unit_value' => 250, 'price' => 24000, 'flash_sale_price' => null, 'is_default' => true],
+                ],
+            ],
+            [
+                'category' => 'ikan-seafood',
+                'sku' => 'TK-MUU4RJ',
+                'name' => 'Ikan Lele Fillet 300 - 400 gram',
+                'slug' => 'ikan-lele-fillet-300-400-gram-svgf',
+                'unit' => '400 gr',
+                'price' => 46000,
+                'flash_sale_price' => null,
+                'is_flash_sale' => false,
+                'is_featured' => true,
+                'is_private_label' => false,
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => 'Origin : Indonesia/Lokal
+Fat Ratio : +/- 5 gram lemak per 100 gram
+Gramation :  300-400 gram
+Glazing : 5-10%
+Part : Ikan Lele yang dipotong fillet
+Item Size : P 15, L 10, T 1,5 cm
+Item pcs/packs : 3-4 Pcs
+Packaging : Vacuum Pack
+
+Ikan lele b...',
+                'description' => 'Origin : Indonesia/Lokal
+Fat Ratio : +/- 5 gram lemak per 100 gram
+Gramation :  300-400 gram
+Glazing : 5-10%
+Part : Ikan Lele yang dipotong fillet
+Item Size : P 15, L 10, T 1,5 cm
+Item pcs/packs : 3-4 Pcs
+Packaging : Vacuum Pack
+
+Ikan lele beku lokal. Sudah dipotong fillet, dagingnya tebal, lembut, dan ada sedikit duri halus. 
+Potongan daging lele tanpa tulang yang diproses secara higienis sehingga lebih praktis dan siap langsung diolah. Teksturnya lembut dengan rasa gurih alami, cocok untuk berbagai masakan seperti lele crispy, tumis saus tiram, sambal matah, atau olahan bumbu kuning. Dikemas dalam ukuran pas untuk kebutuhan rumah tangga, produk ini menjadi pilihan protein harian yang lezat, praktis, dan mudah dimasak.',
+                'image' => 'storage/products/jtUAD1gtYrcAMQYGluZo2fKmp54wuPLsaVBv0eew.webp',
+                'gallery_images' => ['storage/products/ms09MaIf8eG5tThahwTFXv4RzgPSNI1gZAgQ8cIH.webp'],
+                'variants' => [
+                    ['label' => '400 gr', 'unit_type' => 'gram', 'unit_value' => 400, 'price' => 46000, 'flash_sale_price' => null, 'is_default' => true],
                 ],
             ],
             [
                 'category' => 'telur-tahu-tempe',
-                'sku' => 'TK-TTT-004',
-                'name' => 'Tahu Kuning Bandung Segar',
-                'slug' => 'tahu-kuning-bandung-segar',
-                'unit' => '1 pack (isi 10)',
-                'price' => 11000,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => false,
-                'is_private_label' => false,
-                'b2b_min_qty' => 10,
-                'b2b_price' => 9200,
-                'origin' => 'Kunyit Alami · Tanpa Pengawet',
-                'short_description' => 'Tahu kuning padat lembut, gurih digoreng maupun ditumis.',
-                'description' => 'Tahu kuning khas Bandung dengan pewarna kunyit alami dan kedelai non-GMO pilihan, diproduksi segar setiap subuh.',
-                'image' => 'images/products/tahu-kuning.jpg',
-                'variants' => [
-                    ['label' => '1 pack (isi 10)', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 11000, 'flash_sale_price' => null, 'is_default' => true],
-                ],
-            ],
-            [
-                'category' => 'bumbu-rempah',
-                'sku' => 'TK-BMB-008',
-                'name' => 'Cabai Merah Keriting Segar',
-                'slug' => 'cabai-merah-keriting-segar',
-                'unit' => '250 gr / pack',
-                'price' => 17500,
-                'flash_sale_price' => 14900,
-                'is_flash_sale' => true,
-                'is_featured' => false,
-                'is_private_label' => false,
-                'b2b_min_qty' => 8,
-                'b2b_price' => 13800,
-                'origin' => 'Petik Pagi · Pedas Harum',
-                'short_description' => 'Cabai merah keriting pilihan untuk balado, rendang & sambal.',
-                'description' => 'Cabai merah keriting segar dengan warna merah menyala dan aroma pedas harum khas masakan Nusantara.',
-                'image' => 'images/products/cabai-merah.jpg',
-                'variants' => [
-                    ['label' => '250 gr / pack', 'unit_type' => 'gram', 'unit_value' => 250, 'price' => 17500, 'flash_sale_price' => 14900, 'is_default' => true],
-                    ['label' => '500 gr / pack', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 33500, 'flash_sale_price' => 28900, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'bumbu-rempah',
-                'sku' => 'TK-BMB-009',
-                'name' => 'Kecap Manis Bango Pouch 520ml',
-                'slug' => 'kecap-manis-bango-520ml',
-                'unit' => 'Pouch 520 ml',
-                'price' => 25500,
+                'sku' => 'TK-UNDAZA',
+                'name' => 'Sunny Farm Telur Ayam Probiotik',
+                'slug' => 'sunny-farm-telur-ayam-probiotik-plka',
+                'unit' => '10 pcs',
+                'price' => 28500,
                 'flash_sale_price' => null,
                 'is_flash_sale' => false,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'b2b_min_qty' => 12,
-                'b2b_price' => 22800,
-                'origin' => 'Unilever · Kedelai Hitam Mallika',
-                'short_description' => 'Kecap manis kental gurih dari kedelai hitam Mallika.',
-                'description' => 'Kecap manis Bango asli dari kedelai hitam Mallika berkualitas, menjadi favorit dapur rumah tangga dan usaha kuliner.',
-                'image' => 'images/products/kecap-bango.jpg',
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => '10 pcs telur Ayam Probiotik yang 100% Tersertifikasi NKV. Berasal dari ayam pilihan dan diternak secara organik. Tanpa terpapar bahan kimia apapun. Sehingga menghasilkan telur berkualitas tinggi.
+Nomor Kontrol Veteriner (NKV) adalah sertifikat telah...',
+                'description' => '10 pcs telur Ayam Probiotik yang 100% Tersertifikasi NKV. Berasal dari ayam pilihan dan diternak secara organik. Tanpa terpapar bahan kimia apapun. Sehingga menghasilkan telur berkualitas tinggi.
+Nomor Kontrol Veteriner (NKV) adalah sertifikat telah dipenuhinya persyaratan higiene dan sanitasi sebagai jaminan keamanan produk hewan pada unit usaha produk hewan.
+1 pack = 550 - 600 gram Produk ini dapat digunakan sebagai menu MPASI',
+                'image' => 'storage/products/ArkYOLaqSnIKeN3dDWjekb3ktSjbhRCIwrXAUIcG.webp',
+                'gallery_images' => ['storage/products/5ofOh9oNdUHfahPr6gMTuSENOmTsaJBdVP8Oj4I2.webp', 'storage/products/VN6QMu98K2nXb9CXWkPYLcpm4Zo79X8o6UG5xZvx.webp'],
                 'variants' => [
-                    ['label' => 'Pouch 520 ml', 'unit_type' => 'pouch', 'unit_value' => 1, 'price' => 25500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => 'Pouch 720 ml', 'unit_type' => 'pouch', 'unit_value' => 1, 'price' => 33900, 'flash_sale_price' => null, 'is_default' => false],
+                    ['label' => '10 pcs', 'unit_type' => 'pcs', 'unit_value' => 10, 'price' => 28500, 'flash_sale_price' => null, 'is_default' => true],
                 ],
             ],
             [
-                'category' => 'bumbu-rempah',
-                'sku' => 'TK-BMB-007',
-                'name' => 'Saus Sambal ABC Asli Botol 335ml',
-                'slug' => 'saus-sambal-abc-asli-335ml',
-                'unit' => 'Botol 335 ml',
-                'price' => 17900,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => false,
-                'is_private_label' => false,
-                'b2b_min_qty' => 12,
-                'b2b_price' => 15900,
-                'origin' => 'Heinz ABC · Kemasan Pabrik',
-                'short_description' => 'Saus sambal pedas mantap dari cabai segar dan bawang putih.',
-                'description' => 'Saus sambal ABC Asli botol kaca 335ml, tersedia satuan maupun karton grosir untuk restoran dan kafe.',
-                'image' => 'images/products/saus-abc.jpg',
-                'variants' => [
-                    ['label' => 'Botol 335 ml', 'unit_type' => 'botol', 'unit_value' => 1, 'price' => 17900, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => 'Karton (24 Botol)', 'unit_type' => 'box', 'unit_value' => 1, 'price' => 385000, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'susu-olahan',
-                'sku' => 'TK-SSU-006',
-                'name' => 'Frisian Flag Kental Manis Putih Pouch 545g',
-                'slug' => 'frisian-flag-kental-manis-545g',
-                'unit' => 'Pouch 545 gr',
-                'price' => 17500,
+                'category' => 'telur-tahu-tempe',
+                'sku' => 'TK-AZZ4WW',
+                'name' => 'Tahu Cina Sayurbox Value',
+                'slug' => 'tahu-cina-sayurbox-value-nuwp',
+                'unit' => '500 gr',
+                'price' => 8900,
                 'flash_sale_price' => null,
                 'is_flash_sale' => false,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'b2b_min_qty' => 12,
-                'b2b_price' => 15600,
-                'origin' => 'Frisian Flag Indonesia',
-                'short_description' => 'Krimer kental manis creamy untuk kopi susu & dessert.',
-                'description' => 'Frisian Flag Kental Manis Putih kemasan pouch 545g, praktis untuk rumah tangga, kedai kopi, dan toko roti.',
-                'image' => 'images/products/frisian-flag-skm.jpg',
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => '1 pack = 400-500 g 
+Tahu Cina berukuran cukup besar ini dapat dipotong menjadi bagian-bagian kecil dengan tekstur tahu yang lembut.',
+                'description' => '1 pack = 400-500 g 
+Tahu Cina berukuran cukup besar ini dapat dipotong menjadi bagian-bagian kecil dengan tekstur tahu yang lembut.',
+                'image' => 'storage/products/gysQAHHxC9riqvmlLhGM1wcN98eNWH1GliKlxoOu.webp',
+                'gallery_images' => ['storage/products/wEKGTFIyUaDVRgfwcHB6FMI9zcNFaV6uRJqXHLr4.webp'],
                 'variants' => [
-                    ['label' => 'Pouch 545 gr', 'unit_type' => 'pouch', 'unit_value' => 1, 'price' => 17500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => 'Karton (24 Pouch)', 'unit_type' => 'box', 'unit_value' => 1, 'price' => 382000, 'flash_sale_price' => null, 'is_default' => false],
+                    ['label' => '500 gr', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 8900, 'flash_sale_price' => null, 'is_default' => true],
                 ],
             ],
             [
-                'category' => 'sembako-minyak',
-                'sku' => 'TK-SMB-005',
-                'name' => 'Sania Minyak Goreng Sawit Pouch 2L',
-                'slug' => 'sania-minyak-goreng-2l',
-                'unit' => 'Pouch 2 Liter',
-                'price' => 37500,
-                'flash_sale_price' => 35500,
-                'is_flash_sale' => true,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'b2b_min_qty' => 6,
-                'b2b_price' => 34200,
-                'origin' => 'Wilmar · 2× Penyaringan',
-                'short_description' => 'Minyak goreng jernih kaya vitamin E, harga grosir hemat.',
-                'description' => 'Minyak goreng kelapa sawit Sania melalui 2 kali penyaringan agar tetap bening, cocok untuk memasak harian dan usaha kuliner.',
-                'image' => 'images/products/sania-minyak.jpg',
-                'variants' => [
-                    ['label' => 'Pouch 2 Liter', 'unit_type' => 'pouch', 'unit_value' => 1, 'price' => 37500, 'flash_sale_price' => 35500, 'is_default' => true],
-                    ['label' => 'Karton (6 × 2L)', 'unit_type' => 'box', 'unit_value' => 1, 'price' => 210000, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'sembako-minyak',
-                'sku' => 'TK-SMB-006',
-                'name' => 'Gula Pasir Rose Brand Premium 1kg',
-                'slug' => 'gula-pasir-rose-brand-1kg',
-                'unit' => '1 kg / pack',
-                'price' => 17800,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => false,
-                'is_private_label' => false,
-                'b2b_min_qty' => 10,
-                'b2b_price' => 16500,
-                'origin' => 'Sungai Budi · Tebu Murni',
-                'short_description' => 'Gula pasir kristal putih higienis 100% tebu pilihan.',
-                'description' => 'Gula pasir Rose Brand kemasan 1kg dan bal grosir 5kg, manis alami untuk minuman, kue, dan stok warung.',
-                'image' => 'images/products/rose-brand-gula.jpg',
-                'variants' => [
-                    ['label' => '1 kg / pack', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 17800, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => 'Bal Grosir 5 kg', 'unit_type' => 'kg', 'unit_value' => 5, 'price' => 86500, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'beras-biji',
-                'sku' => 'TK-BRS-004',
-                'name' => 'Beras Raja Platinum Super 5kg',
-                'slug' => 'beras-raja-platinum-5kg',
-                'unit' => 'Sak 5 kg',
-                'price' => 76500,
+                'category' => 'telur-tahu-tempe',
+                'sku' => 'TK-I2MF3U',
+                'name' => 'Tahu Sutra Kuning',
+                'slug' => 'tahu-sutra-kuning-npq2',
+                'unit' => '900 gr',
+                'price' => 16900,
                 'flash_sale_price' => null,
                 'is_flash_sale' => false,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'b2b_min_qty' => 5,
-                'b2b_price' => 72500,
-                'origin' => 'Raja Beras · Pulen Super',
-                'short_description' => 'Beras putih super pulen favorit grosir, bersih tanpa gabah.',
-                'description' => 'Beras Raja Platinum diproses modern secara higienis tanpa pemutih, menghasilkan nasi putih pulen wangi untuk keluarga dan katering.',
-                'image' => 'images/products/beras-raja.jpg',
+                'origin' => 'Petani Mitra TaniKita',
+                'short_description' => 'Tahu sutra yang lembut yang dibuat tanpa bahan pengawet. Bebas boraks dan formalin. Dapat diolah menjadi sup miso, mapo tahu, agedashi, steamboat, dll.',
+                'description' => 'Tahu sutra yang lembut yang dibuat tanpa bahan pengawet. Bebas boraks dan formalin. Dapat diolah menjadi sup miso, mapo tahu, agedashi, steamboat, dll.',
+                'image' => 'storage/products/MmaxR7Xm4t6A1G38Ot16efhgsjSDkwojxMTA2VAS.webp',
+                'gallery_images' => ['storage/products/FZH9UQYHx7BtbnHWeXSna4hbKg15GeLBihToeJJd.webp', 'storage/products/7kiFfTG5j67moy3xEfR7bePI0ka6nBwUUhZFiO2C.webp'],
                 'variants' => [
-                    ['label' => 'Sak 5 kg', 'unit_type' => 'kg', 'unit_value' => 5, 'price' => 76500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => 'Sak 20 kg (Grosir)', 'unit_type' => 'kg', 'unit_value' => 20, 'price' => 296000, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'mi-makanan-kering',
-                'sku' => 'TK-MIE-004',
-                'name' => 'Indomie Kuah Soto Mie (Pack 5)',
-                'slug' => 'indomie-soto-mie-pack-5',
-                'unit' => 'Pack (5 pcs)',
-                'price' => 15500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => false,
-                'is_private_label' => false,
-                'b2b_min_qty' => 5,
-                'b2b_price' => 14200,
-                'origin' => 'Indofood · Stok Grosir',
-                'short_description' => 'Indomie kuah Soto Mie dengan bubuk koya, tersedia per dus.',
-                'description' => 'Indomie kuah rasa Soto Mie otentik favorit keluarga Indonesia, tersedia kemasan hemat pack 5 pcs dan dus grosir 40 pcs.',
-                'image' => 'images/products/indomie-soto.jpg',
-                'variants' => [
-                    ['label' => 'Pack (5 pcs)', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 15500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '1 Dus (40 pcs)', 'unit_type' => 'box', 'unit_value' => 1, 'price' => 116000, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'minuman-kopi-teh',
-                'sku' => 'TK-MNM-004',
-                'name' => 'Teh Pucuk Harum Melati 350ml (Pack 6)',
-                'slug' => 'teh-pucuk-harum-350ml',
-                'unit' => 'Pack (6 × 350ml)',
-                'price' => 22500,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'b2b_min_qty' => 4,
-                'b2b_price' => 20500,
-                'origin' => 'Mayora · Pucuk Daun Teh',
-                'short_description' => 'Minuman teh melati siap minum segar dalam kemasan pack & karton.',
-                'description' => 'Teh Pucuk Harum dibuat dari pucuk daun teh pilihan dengan aroma melati alami, manis pas dan menyegarkan.',
-                'image' => 'images/products/teh-pucuk.jpg',
-                'variants' => [
-                    ['label' => 'Pack (6 × 350ml)', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 22500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => 'Karton (24 × 350ml)', 'unit_type' => 'box', 'unit_value' => 1, 'price' => 84000, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'minuman-kopi-teh',
-                'sku' => 'TK-MNM-005',
-                'name' => 'Good Day Cappuccino Renceng (10 Sachet)',
-                'slug' => 'good-day-cappuccino-10s',
-                'unit' => '1 Renceng (10s)',
-                'price' => 21900,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => false,
-                'is_private_label' => false,
-                'b2b_min_qty' => 6,
-                'b2b_price' => 19800,
-                'origin' => 'Kapal Api Group · Choco Granule',
-                'short_description' => 'Kopi cappuccino instan lengkap dengan taburan coklat granule.',
-                'description' => 'Good Day Cappuccino 10 sachet per renceng dengan busa lembut dan choco granule, nikmat panas maupun dingin.',
-                'image' => 'images/products/good-day-cappuccino.jpg',
-                'variants' => [
-                    ['label' => '1 Renceng (10 sachet)', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 21900, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '1 Karton (12 Renceng)', 'unit_type' => 'box', 'unit_value' => 1, 'price' => 242000, 'flash_sale_price' => null, 'is_default' => false],
-                ],
-            ],
-            [
-                'category' => 'siap-masak-umkm',
-                'sku' => 'TK-SPM-004',
-                'name' => 'Paket Sayur Asem Komplit Siap Masak',
-                'slug' => 'paket-sayur-asem-komplit',
-                'unit' => '1 pack (±450 gr)',
-                'price' => 14500,
-                'flash_sale_price' => 11900,
-                'is_flash_sale' => true,
-                'is_featured' => false,
-                'is_private_label' => true,
-                'b2b_min_qty' => 10,
-                'b2b_price' => 10500,
-                'origin' => 'TaniKita Kitchen · Cuci Bersih',
-                'short_description' => 'Jagung manis, labu siam, kacang panjang, melinjo & asam jawa.',
-                'description' => 'Paket sayur asem segar sudah dicuci bersih dan dipotong pagi hari, tinggal rebus bersama bumbu favorit keluarga.',
-                'image' => 'images/products/paket-sayur-asem.jpg',
-                'variants' => [
-                    ['label' => '1 pack (±450 gr)', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 14500, 'flash_sale_price' => 11900, 'is_default' => true],
-                ],
-            ],
-            [
-                'category' => 'siap-masak-umkm',
-                'sku' => 'TK-SPM-005',
-                'name' => 'Fiesta Crispy Bubble Chicken Nugget 500g',
-                'slug' => 'fiesta-crispy-bubble-nugget-500g',
-                'unit' => '500 gr / pack',
-                'price' => 48900,
-                'flash_sale_price' => null,
-                'is_flash_sale' => false,
-                'is_featured' => true,
-                'is_private_label' => false,
-                'b2b_min_qty' => 6,
-                'b2b_price' => 44500,
-                'origin' => 'Charoen Pokphand · Frozen -18°C',
-                'short_description' => 'Nugget ayam crispy bubble renyah favorit keluarga.',
-                'description' => 'Fiesta Crispy Bubble Nugget 500gr disimpan pada suhu beku -18°C, ekstra renyah di luar dan juicy di dalam.',
-                'image' => 'images/products/fiesta-nugget.jpg',
-                'variants' => [
-                    ['label' => '500 gr / pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 48900, 'flash_sale_price' => null, 'is_default' => true],
+                    ['label' => '900 gr', 'unit_type' => 'gram', 'unit_value' => 900, 'price' => 16900, 'flash_sale_price' => null, 'is_default' => true],
                 ],
             ],
         ];
@@ -2084,8 +1555,8 @@ class DatabaseSeeder extends Seeder
             $products->push($product);
         }
 
-        // Deactivate obsolete SKUs from older seeds so SVG/duplicate items never show
-        Product::query()->whereNotIn('sku', $activeSkus)->update(['is_active' => false]);
+        // Permanently remove any products outside the curated catalog list
+        Product::query()->whereNotIn('sku', $activeSkus)->delete();
         Category::query()->whereNotIn('slug', $activeSlugs)->whereDoesntHave('products')->delete();
 
         $now = now();
@@ -2296,5 +1767,285 @@ class DatabaseSeeder extends Seeder
                 'responded_at' => now()->subHours(3),
             ]
         );
+
+        // Seed Real Catalog Promo Campaigns (5.5 & 11.11)
+        $productsBySku = $products->keyBy('sku');
+
+        $campaign55 = PromoCampaign::query()->updateOrCreate(
+            ['slug' => '5-5-panen-raya'],
+            [
+                'code' => '5.5',
+                'title' => '5.5 Panen Raya Sale',
+                'subtitle' => 'Harga panen langsung untuk sayur segar, protein pilihan, susu & minyak goreng harian.',
+                'badge_text' => 'EVENT 5.5 · HEMAT S/D 35%',
+                'theme_gradient' => 'from-[#135031] via-[#1B6B42] to-[#237E4F]',
+                'voucher_code' => 'TANI55',
+                'starts_at' => now()->subDays(2),
+                'ends_at' => now()->addDays(14),
+                'is_active' => true,
+                'priority' => 1,
+            ]
+        );
+
+        $sync55 = [];
+        foreach (['TK-I2MF3U', 'TK-AZZ4WW', 'TK-UNDAZA', 'TK-MUU4RJ', 'TK-9OGBOY', 'TK-G38FXU', 'TK-MKR-003', 'TK-SMB-003'] as $idx => $sku) {
+            if ($prod = $productsBySku->get($sku)) {
+                $sync55[$prod->id] = [
+                    'campaign_price' => $prod->effective_price,
+                    'sort_order' => $idx + 1,
+                ];
+            }
+        }
+        $campaign55->products()->sync($sync55);
+
+        $campaign1111 = PromoCampaign::query()->updateOrCreate(
+            ['slug' => '11-11-festival-pangan'],
+            [
+                'code' => '11.11',
+                'title' => '11.11 Festival Pangan Akbar',
+                'subtitle' => 'Stok bulanan daging premium, salmon, buah segar & beras dengan ekstra kode diskon Rp 20.000.',
+                'badge_text' => 'EVENT 11.11 · EXTRA RP 20RB',
+                'theme_gradient' => 'from-[#9E231D] via-[#C8322B] to-[#D95525]',
+                'voucher_code' => 'FESTIVAL1111',
+                'starts_at' => now()->subDay(),
+                'ends_at' => now()->addDays(21),
+                'is_active' => true,
+                'priority' => 2,
+            ]
+        );
+
+        $sync1111 = [];
+        foreach (['TK-EIKTUV', 'TK-QECVRT', 'TK-CS1HSE', 'TK-WCXVBZ', 'TK-S4VLP5', 'TK-BGX3FT', 'TK-MNY-005', 'TK-BMB-004'] as $idx => $sku) {
+            if ($prod = $productsBySku->get($sku)) {
+                $sync1111[$prod->id] = [
+                    'campaign_price' => $prod->effective_price,
+                    'sort_order' => $idx + 1,
+                ];
+            }
+        }
+        $campaign1111->products()->sync($sync1111);
+
+        // Seed Discount Codes / Vouchers
+        $vouchersData = [
+            [
+                'code' => 'TANI55',
+                'name' => 'Diskon 5.5 Panen Raya 15%',
+                'description' => 'Diskon 15% hingga Rp 25.000 untuk belanja min. Rp 75.000.',
+                'type' => 'percent',
+                'value' => 15,
+                'max_discount' => 25000,
+                'min_subtotal' => 75000,
+                'courier_restriction' => null,
+                'usage_limit' => 500,
+                'per_user_limit' => 3,
+                'starts_at' => now()->subDays(2),
+                'ends_at' => now()->addDays(30),
+                'is_active' => true,
+                'is_public' => true,
+            ],
+            [
+                'code' => 'FESTIVAL1111',
+                'name' => 'Potongan 11.11 Rp 20.000',
+                'description' => 'Potongan langsung Rp 20.000 untuk belanja min. Rp 120.000.',
+                'type' => 'fixed',
+                'value' => 20000,
+                'max_discount' => null,
+                'min_subtotal' => 120000,
+                'courier_restriction' => null,
+                'usage_limit' => 500,
+                'per_user_limit' => 3,
+                'starts_at' => now()->subDays(2),
+                'ends_at' => now()->addDays(30),
+                'is_active' => true,
+                'is_public' => true,
+            ],
+            [
+                'code' => 'TANIEXPRESS',
+                'name' => 'Gratis Ongkir TaniExpress',
+                'description' => 'Subsidi ongkir TaniExpress hingga Rp 15.000 (min. belanja Rp 50.000).',
+                'type' => 'shipping',
+                'value' => 15000,
+                'max_discount' => 15000,
+                'min_subtotal' => 50000,
+                'courier_restriction' => 'taniexpress',
+                'usage_limit' => 1000,
+                'per_user_limit' => 5,
+                'starts_at' => now()->subDays(2),
+                'ends_at' => now()->addDays(60),
+                'is_active' => true,
+                'is_public' => true,
+            ],
+            [
+                'code' => 'PANENBARU',
+                'name' => 'Voucher Belanja Hemat Rp 10.000',
+                'description' => 'Potongan langsung Rp 10.000 untuk pesanan min. Rp 50.000.',
+                'type' => 'fixed',
+                'value' => 10000,
+                'max_discount' => null,
+                'min_subtotal' => 50000,
+                'courier_restriction' => null,
+                'usage_limit' => 300,
+                'per_user_limit' => 1,
+                'starts_at' => now()->subDays(2),
+                'ends_at' => now()->addDays(60),
+                'is_active' => true,
+                'is_public' => true,
+            ],
+        ];
+
+        foreach ($vouchersData as $v) {
+            Voucher::query()->updateOrCreate(['code' => $v['code']], $v);
+        }
+
+        // Seed Historical Culinary Baskets for ML Collaborative Filtering (isolated demo account)
+        $mlHistoryUser = User::query()->updateOrCreate(
+            ['email' => 'riwayat.ml@tanikita.id'],
+            [
+                'name' => 'Rina Kartika',
+                'phone' => '081349991100',
+                'address' => 'Jl. Pramuka Komplek Melati, Banjarmasin',
+                'password' => Hash::make('password'),
+                'role' => UserRole::Customer->value,
+                'is_active' => true,
+            ]
+        );
+
+        $sampleBaskets = [
+            ['TK-VYFKFT', 'TK-LA2DCB', 'TK-9HPK5V', 'TK-CS1HSE', 'TK-BMB-001'],
+            ['TK-EIKTUV', 'TK-LA2DCB', 'TK-BMB-004', 'TK-UNDAZA'],
+            ['TK-SSU-001', 'TK-ZSCXYJ', 'TK-BGX3FT', 'TK-TLR-001'],
+            ['TK-SMB-003', 'TK-MNY-005', 'TK-TLR-001', 'TK-VYFKFT'],
+            ['TK-QECVRT', 'TK-BMB-001', 'TK-NDXLEU', 'TK-WCXVBZ'],
+            ['TK-IKN-001', 'TK-VYFKFT', 'TK-LA2DCB', 'TK-VM7FTT'],
+            ['TK-SSU-001', 'TK-MNY-005', 'TK-SMB-001', 'TK-RCGTFA'],
+            ['TK-QYM56F', 'TK-LBZMVO', 'TK-XNI5HU', 'TK-MKR-003'],
+            ['TK-IKN-002', 'TK-BMB-001', 'TK-NDXLEU', 'TK-9HPK5V'],
+            ['TK-IKN-003', 'TK-BMB-004', 'TK-NDXLEU', 'TK-SMB-002'],
+            ['TK-TLR-002', 'TK-AZZ4WW', 'TK-VYFKFT', 'TK-MNY-005'],
+            ['TK-I2MF3U', 'TK-VTF2NN', 'TK-VYFKFT', 'TK-BMB-004'],
+            ['TK-SMB-002', 'TK-9OGBOY', 'TK-NDXLEU', 'TK-MNY-005'],
+            ['TK-MUU4RJ', 'TK-BMB-004', 'TK-TLR-002', 'TK-SMB-003'],
+            ['TK-G38FXU', 'TK-9HPK5V', 'TK-LA2DCB', 'TK-BMB-001'],
+            ['TK-WCXVBZ', 'TK-VTF2NN', 'TK-LA2DCB', 'TK-UNDAZA'],
+            ['TK-SKBUKA', 'TK-ZSCXYJ', 'TK-S4VLP5', 'TK-SSU-001'],
+            ['TK-VM7FTT', 'TK-BGX3FT', 'TK-SSU-001', 'TK-MKR-003'],
+            ['TK-LB0OMH', 'TK-YC1VXU', 'TK-SMB-001', 'TK-TLR-001'],
+            ['TK-YC1VXU', 'TK-BMB-001', 'TK-TLR-001', 'TK-MNY-002'],
+            ['TK-RCGTFA', 'TK-QYM56F', 'TK-XNI5HU', 'TK-MNY-005'],
+            ['TK-LBZMVO', 'TK-XNI5HU', 'TK-MNY-002', 'TK-SSU-001'],
+            ['TK-MNY-002', 'TK-SMB-001', 'TK-MNY-005', 'TK-XNI5HU'],
+            ['TK-SMB-002', 'TK-IKN-003', 'TK-AZZ4WW', 'TK-VYFKFT'],
+            ['TK-CS1HSE', 'TK-BMB-004', 'TK-NDXLEU', 'TK-SMB-003'],
+            ['TK-EIKTUV', 'TK-BMB-001', 'TK-BMB-004', 'TK-LA2DCB'],
+            ['TK-QECVRT', 'TK-9HPK5V', 'TK-VM7FTT', 'TK-SSU-001'],
+            ['TK-IKN-001', 'TK-IKN-002', 'TK-BMB-001', 'TK-9HPK5V'],
+            ['TK-9OGBOY', 'TK-MUU4RJ', 'TK-BMB-004', 'TK-NDXLEU'],
+            ['TK-UNDAZA', 'TK-I2MF3U', 'TK-AZZ4WW', 'TK-TLR-002'],
+            ['TK-SKBUKA', 'TK-S4VLP5', 'TK-BGX3FT', 'TK-ZSCXYJ'],
+            ['TK-MKR-003', 'TK-SSU-001', 'TK-ZSCXYJ', 'TK-MNY-002'],
+            ['TK-LB0OMH', 'TK-SMB-002', 'TK-TLR-001', 'TK-BMB-004'],
+            ['TK-G38FXU', 'TK-WCXVBZ', 'TK-CS1HSE', 'TK-LA2DCB'],
+            ['TK-VTF2NN', 'TK-VYFKFT', 'TK-TLR-002', 'TK-BMB-004'],
+            ['TK-SMB-001', 'TK-MNY-005', 'TK-MNY-002', 'TK-TLR-001', 'TK-SSU-001'],
+        ];
+
+        $existingHistCount = Order::query()->where('order_number', 'like', 'TK-MLHIST-%')->count();
+        if ($existingHistCount < count($sampleBaskets)) {
+            $zonesForHist = StoreDeliveryZone::query()->where('store_id', $firstStore->id)->orderBy('min_distance_km')->get();
+            $weatherProfiles = [
+                ['weather' => 'clear', 'weather_label' => 'Cerah', 'rain_intensity' => 0.0, 'traffic_index' => 0.35],
+                ['weather' => 'cloudy', 'weather_label' => 'Berawan', 'rain_intensity' => 0.15, 'traffic_index' => 0.52],
+                ['weather' => 'light_rain', 'weather_label' => 'Hujan Ringan', 'rain_intensity' => 0.50, 'traffic_index' => 0.68],
+                ['weather' => 'heavy_rain', 'weather_label' => 'Hujan Deras', 'rain_intensity' => 0.90, 'traffic_index' => 0.88],
+            ];
+
+            foreach ($sampleBaskets as $bIdx => $skuList) {
+                $orderNo = 'TK-MLHIST-'.str_pad((string) ($bIdx + 1), 4, '0', STR_PAD_LEFT);
+                if (Order::query()->where('order_number', $orderNo)->exists()) {
+                    continue;
+                }
+
+                $basketProducts = collect($skuList)->map(fn (string $sku) => $productsBySku->get($sku))->filter()->values();
+                if ($basketProducts->isEmpty()) {
+                    continue;
+                }
+
+                $profile = $weatherProfiles[$bIdx % count($weatherProfiles)];
+                $distKm = round(1.4 + (($bIdx * 1.15) % 10.5), 2);
+                $matchedZone = $zonesForHist->first(fn ($z) => $distKm >= $z->min_distance_km && $distKm <= $z->max_distance_km)
+                    ?? $zonesForHist->last()
+                    ?? $firstZone;
+                $baseFee = (int) ($matchedZone?->delivery_fee ?? 10000);
+                $isInstant = $bIdx % 2 === 0;
+                $surgeMult = 1.0 + ($profile['rain_intensity'] * 0.16) + max(0.0, ($profile['traffic_index'] - 0.5) * 0.18);
+                $subTotal = (int) $basketProducts->sum('effective_price');
+                $computedFee = (int) (round((($baseFee + ($isInstant ? 4000 : 0)) * $surgeMult) / 500) * 500);
+                $etaMin = (int) round(13 + ($distKm * 2.4) + ($profile['rain_intensity'] * 8) + ($profile['traffic_index'] * 9));
+                $actualVariance = (($bIdx % 5) - 2) * 2;
+                $actualDeliveryMin = max(14, min(140, $etaMin + $actualVariance));
+                $orderDay = now()->subDays(($bIdx % 25) + 1);
+                $paidAt = $orderDay->copy()->setTime(9 + ($bIdx % 9), 5);
+                $dispatchedAt = $paidAt->copy()->addMinutes(10);
+                $deliveredAt = $paidAt->copy()->addMinutes($actualDeliveryMin);
+
+                $histOrder = Order::query()->create([
+                    'order_number' => $orderNo,
+                    'invoice_number' => 'INV-MLHIST-'.str_pad((string) ($bIdx + 1), 4, '0', STR_PAD_LEFT),
+                    'user_id' => $mlHistoryUser->id,
+                    'store_id' => $firstStore->id,
+                    'order_channel' => 'retail',
+                    'customer_name' => $mlHistoryUser->name,
+                    'customer_email' => $mlHistoryUser->email,
+                    'customer_phone' => $mlHistoryUser->phone,
+                    'fulfillment_type' => 'delivery',
+                    'delivery_service' => $isInstant ? 'instant' : 'scheduled',
+                    'courier_provider' => 'taniexpress',
+                    'courier_service_name' => $isInstant ? 'TaniExpress Instan' : 'TaniExpress Reguler Terjadwal',
+                    'estimated_eta_minutes' => $etaMin,
+                    'dispatched_at' => $dispatchedAt,
+                    'delivered_at' => $deliveredAt,
+                    'actual_delivery_minutes' => $actualDeliveryMin,
+                    'delivery_zone_id' => $matchedZone?->id,
+                    'delivery_slot' => 'Hari Ini · Pagi (08:00 - 11:00 WITA)',
+                    'delivery_date' => $orderDay->toDateString(),
+                    'shipping_address' => $mlHistoryUser->address,
+                    'delivery_latitude' => round(($firstStore->latitude ?? -3.3194) + (($bIdx % 7) - 3) * 0.011, 7),
+                    'delivery_longitude' => round(($firstStore->longitude ?? 114.5908) + (($bIdx % 5) - 2) * 0.012, 7),
+                    'delivery_distance_km' => $distKm,
+                    'ml_pricing_snapshot' => [
+                        'distance_km' => $distKm,
+                        'weather' => $profile['weather'],
+                        'weather_label' => $profile['weather_label'],
+                        'rain_intensity' => $profile['rain_intensity'],
+                        'traffic_index' => $profile['traffic_index'],
+                        'basket_weight_kg' => round(1.2 + ($basketProducts->count() * 0.65), 2),
+                        'perishable_ratio' => 0.65,
+                    ],
+                    'subtotal' => $subTotal,
+                    'discount_amount' => 0,
+                    'delivery_fee' => $computedFee,
+                    'total_amount' => $subTotal + $computedFee,
+                    'payment_status' => 'paid',
+                    'order_status' => 'completed',
+                    'payment_method' => 'qris',
+                    'paid_at' => $paidAt,
+                    'invoice_issued_at' => $paidAt,
+                ]);
+
+                foreach ($basketProducts as $bp) {
+                    $defVar = $bp->defaultVariant();
+                    OrderItem::query()->create([
+                        'order_id' => $histOrder->id,
+                        'product_id' => $bp->id,
+                        'product_variant_id' => $defVar?->id,
+                        'product_name' => $bp->name,
+                        'unit' => $defVar?->label ?? $bp->unit,
+                        'unit_price' => $bp->effective_price,
+                        'quantity' => 1,
+                        'subtotal' => $bp->effective_price,
+                    ]);
+                }
+            }
+        }
     }
 }
