@@ -118,7 +118,7 @@ Full model assumptions, safety gates, and known limitations are documented in [`
 Runs all 4 services (`db`, `ml-service`, `app`, `worker`) with persistent storage and background queue/scheduler processing:
 
 ```bash
-git clone https://github.com/mkasplanwar/TaniKita-App.git
+git clone https://github.com/anwarpage/TaniKita-App.git
 cd TaniKita-App
 
 cp .env.example .env
@@ -268,7 +268,7 @@ Contributions, bug reports, and ideas are welcome.
    ```
 5. Open a Pull Request describing **what changed**, **why**, and **how you verified it**.
 
-Found a bug or want to propose a feature? Open an issue on [GitHub Issues](https://github.com/mkasplanwar/TaniKita-App/issues).
+Found a bug or want to propose a feature? Open an issue on [GitHub Issues](https://github.com/anwarpage/TaniKita-App/issues).
 
 ---
 
