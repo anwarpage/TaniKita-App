@@ -177,8 +177,7 @@
                 <div class="text-[#3A403C] pt-1">{{ $order->customer_phone }}</div>
                 <div class="text-[#3A403C]">{{ $order->customer_email }}</div>
                 <div class="text-[11px] text-[#58605B] pt-1.5">
-                    {{ $order->fulfillment_type === 'pickup' ? 'Ambil di Toko (Click & Collect)' : 'Antar Kurir (Delivery)' }}
-                    &middot; {{ $order->delivery_slot }}
+                    {{ $order->courierLabel() }} &middot; {{ $order->delivery_slot }}
                 </div>
             </div>
 
@@ -302,14 +301,19 @@
             </div>
 
             <div class="w-full sm:w-72 space-y-2 text-xs tabular-nums">
-                <div class="flex justify-between gap-4 text-[#58605B]">
-                    <span>Subtotal</span>
-                    <span class="font-semibold text-[#171A18] whitespace-nowrap">Rp {{ number_format($order->subtotal, 0, ',', '.') }}</span>
-                </div>
                 @if($order->discount_amount > 0)
+                    <div class="flex justify-between gap-4 text-[#58605B]">
+                        <span>Total Harga Produk</span>
+                        <span class="font-semibold text-[#171A18] whitespace-nowrap">Rp {{ number_format($order->grossSubtotal(), 0, ',', '.') }}</span>
+                    </div>
                     <div class="flex justify-between gap-4 text-[#C8322B]">
-                        <span>Diskon / Hemat Promo</span>
+                        <span>{{ $order->isB2b() ? 'Diskon Grosir B2B' : 'Diskon Promo Katalog' }}</span>
                         <span class="font-semibold whitespace-nowrap">- Rp {{ number_format($order->discount_amount, 0, ',', '.') }}</span>
+                    </div>
+                @else
+                    <div class="flex justify-between gap-4 text-[#58605B]">
+                        <span>Subtotal</span>
+                        <span class="font-semibold text-[#171A18] whitespace-nowrap">Rp {{ number_format($order->subtotal, 0, ',', '.') }}</span>
                     </div>
                 @endif
                 <div class="flex justify-between gap-4 text-[#58605B]">
@@ -318,6 +322,12 @@
                         {{ $order->delivery_fee === 0 ? 'Rp 0 (Gratis)' : 'Rp '.number_format($order->delivery_fee, 0, ',', '.') }}
                     </span>
                 </div>
+                @if($order->voucher_discount > 0)
+                    <div class="flex justify-between gap-4 text-[#135031]">
+                        <span>Kode Voucher ({{ $order->voucher_code }})</span>
+                        <span class="font-semibold whitespace-nowrap">- Rp {{ number_format($order->voucher_discount, 0, ',', '.') }}</span>
+                    </div>
+                @endif
                 <div class="flex justify-between items-baseline gap-4 pt-3 mt-2 border-t-2 border-[#171A18] text-sm font-extrabold text-[#171A18]">
                     <span class="whitespace-nowrap">{{ $totalLabel }}</span>
                     <span class="whitespace-nowrap {{ $isPaid ? 'text-[#135031]' : 'text-[#171A18]' }}">

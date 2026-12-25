@@ -46,7 +46,7 @@
         @endif
 
         <template x-if="active.discount_percent > 0">
-            <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-[#C8322B] text-white text-[10px] font-extrabold leading-none">
+            <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-[#C8322B] text-white text-[10px] font-bold leading-none tabular-nums">
                 -<span x-text="active.discount_percent"></span>%
             </span>
         </template>

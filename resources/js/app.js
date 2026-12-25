@@ -59,6 +59,7 @@ function formatNumberId(num) {
 document.addEventListener('alpine:init', () => {
     const initial = window.__TANIKITA_CART__ || {
         count: 0,
+        original_subtotal: 0,
         subtotal: 0,
         savings: 0,
         delivery_fee: 0,
@@ -85,6 +86,7 @@ document.addEventListener('alpine:init', () => {
 
     Alpine.store('cart', {
         count: initial.count || 0,
+        original_subtotal: initial.original_subtotal ?? ((initial.subtotal || 0) + (initial.savings || 0)),
         subtotal: initial.subtotal || 0,
         savings: initial.savings || 0,
         delivery_fee: initial.delivery_fee || 0,
@@ -198,6 +200,7 @@ document.addEventListener('alpine:init', () => {
         applyPayload(cart) {
             if (!cart) return;
             this.count = cart.count;
+            this.original_subtotal = cart.original_subtotal ?? (Number(cart.subtotal || 0) + Number(cart.savings || 0));
             this.subtotal = cart.subtotal;
             this.savings = cart.savings;
             this.delivery_fee = cart.delivery_fee;

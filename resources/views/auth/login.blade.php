@@ -4,7 +4,7 @@
 
 @section('content')
     @php
-        $showDemoPanel = app()->environment(['local', 'testing']);
+        $showDemoPanel = app()->environment(['local', 'testing']) || (bool) config('app.demo_mode');
         $demoAccounts = $showDemoPanel ? [
             'customer' => [
                 [

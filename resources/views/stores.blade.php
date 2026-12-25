@@ -3,16 +3,15 @@
 @section('title', 'Lokasi Gerai & Peta Jangkauan Banjarbakula — TaniKita')
 
 @push('head')
-    <link
-        rel="stylesheet"
-        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-        crossorigin=""
-    >
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
     <style>
-        .leaflet-container {
+        .maplibregl-map {
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            z-index: 10;
+        }
+        .maplibregl-popup-content {
+            border-radius: 14px !important;
+            padding: 12px 14px !important;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16) !important;
         }
         .tk-pin-wrap {
             position: relative;
@@ -21,6 +20,7 @@
             display: flex;
             align-items: flex-start;
             justify-content: center;
+            cursor: pointer;
             transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
             filter: drop-shadow(0 6px 10px rgba(19, 80, 49, 0.34));
         }
@@ -97,14 +97,37 @@
                 locating: false,
                 locationNotice: '',
                 map: null,
+                mapLoaded: false,
+                mapLayer: 'road',
                 markers: {},
-                radiusCircle: null,
+                activePopup: null,
                 userMarker: null,
 
                 init() {
                     this.$nextTick(() => {
-                        this.initMap();
+                        this.waitForMapLibre();
                     });
+                },
+
+                waitForMapLibre(attempt = 0) {
+                    if (this.map) return;
+                    if (typeof window.maplibregl !== 'undefined') {
+                        this.initMap();
+                        return;
+                    }
+                    if (attempt < 50) {
+                        setTimeout(() => this.waitForMapLibre(attempt + 1), 100);
+                    }
+                },
+
+                setMapLayer(layer) {
+                    this.mapLayer = layer;
+                    if (!this.map || !this.mapLoaded || !this.map.getLayer('tk-satellite-layer')) return;
+                    this.map.setLayoutProperty(
+                        'tk-satellite-layer',
+                        'visibility',
+                        layer === 'satellite' ? 'visible' : 'none'
+                    );
                 },
 
                 get filteredStores() {
@@ -164,46 +187,87 @@
                 },
 
                 initMap() {
-                    if (typeof window.L === 'undefined' || !document.getElementById('banjarbakula-map')) {
+                    if (typeof window.maplibregl === 'undefined' || !document.getElementById('banjarbakula-map')) {
                         return;
                     }
 
-                    this.map = window.L.map('banjarbakula-map', {
-                        center: [-3.40, 114.70],
+                    const ml = window.maplibregl;
+                    this.map = new ml.Map({
+                        container: 'banjarbakula-map',
+                        style: 'https://tiles.openfreemap.org/styles/liberty',
+                        center: [114.70, -3.40],
                         zoom: 10,
-                        scrollWheelZoom: true,
                     });
 
-                    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · TaniKita Banjarbakula',
-                        maxZoom: 18,
-                    }).addTo(this.map);
+                    this.map.addControl(new ml.NavigationControl({ showCompass: false }), 'top-left');
 
                     this.stores.forEach((store) => {
-                        const marker = window.L.marker([store.latitude, store.longitude], {
-                            icon: this.createPinIcon(store, store.id === this.selectedId),
-                        }).addTo(this.map);
-
-                        marker.bindPopup(this.popupHtml(store), { maxWidth: 280 });
-                        marker.on('click', () => {
+                        const el = this.createPinElement(store, store.id === this.selectedId);
+                        el.addEventListener('click', (e) => {
+                            e.stopPropagation();
                             this.selectStore(store.id, false);
                         });
 
-                        this.markers[store.id] = marker;
+                        const marker = new ml.Marker({ element: el, anchor: 'bottom' })
+                            .setLngLat([store.longitude, store.latitude])
+                            .addTo(this.map);
+
+                        this.markers[store.id] = { marker, el };
                     });
 
-                    if (this.selectedStore) {
-                        this.drawCoverageCircle(this.selectedStore);
-                    }
-                    this.fitAllStores();
+                    this.map.on('load', () => {
+                        this.mapLoaded = true;
+                        this.ensureLayers();
+                        if (this.selectedStore) {
+                            this.drawCoverageCircle(this.selectedStore);
+                        }
+                        this.fitAllStores();
+                    });
                 },
 
-                createPinIcon(store, isActive) {
+                ensureLayers() {
+                    if (!this.map || !this.mapLoaded) return;
+
+                    if (!this.map.getSource('tk-satellite')) {
+                        this.map.addSource('tk-satellite', {
+                            type: 'raster',
+                            tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+                            tileSize: 256,
+                            attribution: 'Tiles &copy; Esri',
+                        });
+                        this.map.addLayer({
+                            id: 'tk-satellite-layer',
+                            type: 'raster',
+                            source: 'tk-satellite',
+                            layout: { visibility: this.mapLayer === 'satellite' ? 'visible' : 'none' },
+                        });
+                    }
+
+                    if (!this.map.getSource('tk-coverage')) {
+                        this.map.addSource('tk-coverage', {
+                            type: 'geojson',
+                            data: { type: 'FeatureCollection', features: [] },
+                        });
+                        this.map.addLayer({
+                            id: 'tk-coverage-fill',
+                            type: 'fill',
+                            source: 'tk-coverage',
+                            paint: { 'fill-color': '#1B6B42', 'fill-opacity': 0.12 },
+                        });
+                        this.map.addLayer({
+                            id: 'tk-coverage-line',
+                            type: 'line',
+                            source: 'tk-coverage',
+                            paint: { 'line-color': '#1B6B42', 'line-width': 1.8, 'line-opacity': 0.7 },
+                        });
+                    }
+                },
+
+                pinSvgMarkup(store, isActive) {
                     const fill = isActive ? '#D45218' : (store.is_hub ? '#103E26' : '#1B6B42');
                     const stroke = '#FFFFFF';
                     const pulseHtml = isActive ? '<span class="tk-pin-pulse"></span>' : '';
 
-                    // Crisp Lucide-style inner icon: Warehouse for Hub, Storefront for Branch (zero "TK" text)
                     const innerGlyph = store.is_hub
                         ? `<g transform="translate(11, 9.5)" stroke="#FFFFFF" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round">
                                <path d="M16 14V6l-8-4-8 4v8"/>
@@ -222,7 +286,7 @@
                            <path d="M31 4.4l.75 1.55 1.7.25-1.22 1.2.28 1.7-1.51-.8-1.51.8.28-1.7-1.22-1.2 1.7-.25z" fill="#171A18"/>`
                         : '';
 
-                    const pinSvg = `
+                    return `
                         <div class="tk-pin-wrap ${isActive ? 'is-active' : ''}">
                             ${pulseHtml}
                             <svg width="38" height="46" viewBox="0 0 38 46" fill="none" xmlns="http://www.w3.org/2000/svg" style="position:relative;z-index:2;">
@@ -232,14 +296,36 @@
                             </svg>
                         </div>
                     `;
+                },
 
-                    return window.L.divIcon({
-                        className: '',
-                        html: pinSvg,
-                        iconSize: [38, 46],
-                        iconAnchor: [19, 44],
-                        popupAnchor: [0, -42],
+                createPinElement(store, isActive) {
+                    const wrap = document.createElement('div');
+                    wrap.innerHTML = this.pinSvgMarkup(store, isActive);
+                    return wrap;
+                },
+
+                refreshPinStyles() {
+                    this.stores.forEach((s) => {
+                        if (this.markers[s.id]?.el) {
+                            this.markers[s.id].el.innerHTML = this.pinSvgMarkup(s, s.id === this.selectedId);
+                        }
                     });
+                },
+
+                buildCirclePolygon(lng, lat, radiusKm, steps = 64) {
+                    const coords = [];
+                    const earthKm = 6371;
+                    const latRad = (lat * Math.PI) / 180;
+                    for (let i = 0; i <= steps; i++) {
+                        const angle = (i / steps) * 2 * Math.PI;
+                        const dLat = (radiusKm / earthKm) * Math.sin(angle) * (180 / Math.PI);
+                        const dLng = ((radiusKm / earthKm) * Math.cos(angle) * (180 / Math.PI)) / Math.cos(latRad);
+                        coords.push([lng + dLng, lat + dLat]);
+                    }
+                    return {
+                        type: 'Feature',
+                        geometry: { type: 'Polygon', coordinates: [coords] },
+                    };
                 },
 
                 popupHtml(store) {
@@ -254,8 +340,8 @@
                             <div style="font-size: 11px; color: #58605B; margin-top: 4px; line-height: 1.45;">${esc(store.address)}</div>
                             <div style="font-size: 11px; font-weight: 700; color: #171A18; margin-top: 6px;">${esc(store.opening_hours)} · Radius ${Number(store.coverage_radius_km) || 0} km</div>
                             <div style="margin-top: 8px; display: flex; gap: 8px; align-items: center;">
-                                <a href="https://www.openstreetmap.org/directions?to=${lat},${lng}" target="_blank" rel="noopener" style="font-size: 11px; font-weight: 800; color: #1B6B42; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
-                                    <span>Buka Rute OpenStreetMap</span>
+                                <a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving" target="_blank" rel="noopener" style="font-size: 11px; font-weight: 800; color: #1A73E8; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
+                                    <span>Buka di Google Maps</span>
                                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                                 </a>
                             </div>
@@ -264,17 +350,11 @@
                 },
 
                 drawCoverageCircle(store) {
-                    if (!this.map || !store) return;
-                    if (this.radiusCircle) {
-                        this.map.removeLayer(this.radiusCircle);
+                    if (!this.map || !this.mapLoaded || !store) return;
+                    const src = this.map.getSource('tk-coverage');
+                    if (src) {
+                        src.setData(this.buildCirclePolygon(store.longitude, store.latitude, store.coverage_radius_km || 15));
                     }
-                    this.radiusCircle = window.L.circle([store.latitude, store.longitude], {
-                        radius: (store.coverage_radius_km || 15) * 1000,
-                        color: '#1B6B42',
-                        weight: 1.5,
-                        fillColor: '#1B6B42',
-                        fillOpacity: 0.1,
-                    }).addTo(this.map);
                 },
 
                 selectStore(storeId, fly = true) {
@@ -282,20 +362,20 @@
                     const store = this.stores.find((s) => s.id === this.selectedId);
                     if (!store || !this.map) return;
 
-                    this.stores.forEach((s) => {
-                        if (this.markers[s.id]) {
-                            this.markers[s.id].setIcon(this.createPinIcon(s, s.id === this.selectedId));
-                        }
-                    });
-
+                    this.refreshPinStyles();
                     this.drawCoverageCircle(store);
 
                     if (fly) {
-                        this.map.flyTo([store.latitude, store.longitude], 13, { duration: 0.65 });
+                        this.map.flyTo({ center: [store.longitude, store.latitude], zoom: 13, duration: 650 });
                     }
-                    if (this.markers[store.id]) {
-                        this.markers[store.id].openPopup();
+
+                    if (this.activePopup) {
+                        this.activePopup.remove();
                     }
+                    this.activePopup = new window.maplibregl.Popup({ offset: 42, maxWidth: '280px' })
+                        .setLngLat([store.longitude, store.latitude])
+                        .setHTML(this.popupHtml(store))
+                        .addTo(this.map);
                 },
 
                 filterByRegion(region) {
@@ -305,15 +385,14 @@
                     if (visible.length === 1) {
                         this.selectStore(visible[0].id, true);
                     } else if (visible.length > 1) {
-                        const bounds = window.L.latLngBounds(visible.map((s) => [s.latitude, s.longitude]));
-                        this.map.fitBounds(bounds.pad(0.22));
+                        const bounds = visible.reduce(
+                            (b, s) => b.extend([s.longitude, s.latitude]),
+                            new window.maplibregl.LngLatBounds([visible[0].longitude, visible[0].latitude], [visible[0].longitude, visible[0].latitude])
+                        );
+                        this.map.fitBounds(bounds, { padding: 56, duration: 600 });
                         if (!visible.some((s) => s.id === this.selectedId)) {
                             this.selectedId = visible[0].id;
-                            this.stores.forEach((s) => {
-                                if (this.markers[s.id]) {
-                                    this.markers[s.id].setIcon(this.createPinIcon(s, s.id === this.selectedId));
-                                }
-                            });
+                            this.refreshPinStyles();
                             this.drawCoverageCircle(visible[0]);
                         }
                     }
@@ -321,8 +400,11 @@
 
                 fitAllStores() {
                     if (!this.map || !this.stores.length) return;
-                    const bounds = window.L.latLngBounds(this.stores.map((s) => [s.latitude, s.longitude]));
-                    this.map.fitBounds(bounds.pad(0.14));
+                    const bounds = this.stores.reduce(
+                        (b, s) => b.extend([s.longitude, s.latitude]),
+                        new window.maplibregl.LngLatBounds([this.stores[0].longitude, this.stores[0].latitude], [this.stores[0].longitude, this.stores[0].latitude])
+                    );
+                    this.map.fitBounds(bounds, { padding: 48, duration: 500 });
                 },
 
                 locateNearest() {
@@ -341,17 +423,16 @@
                                 lng: pos.coords.longitude,
                             };
 
-                            if (this.map) {
+                            if (this.map && typeof window.maplibregl !== 'undefined') {
                                 if (this.userMarker) {
-                                    this.map.removeLayer(this.userMarker);
+                                    this.userMarker.remove();
                                 }
-                                this.userMarker = window.L.circleMarker([this.userCoords.lat, this.userCoords.lng], {
-                                    radius: 8,
-                                    color: '#ffffff',
-                                    weight: 3,
-                                    fillColor: '#2563EB',
-                                    fillOpacity: 1,
-                                }).addTo(this.map).bindPopup('Lokasi Anda Saat Ini');
+                                const dot = document.createElement('div');
+                                dot.style.cssText = 'width:16px;height:16px;border-radius:9999px;background:#2563EB;border:3px solid #fff;box-shadow:0 3px 8px rgba(37,99,235,.5);';
+                                this.userMarker = new window.maplibregl.Marker({ element: dot, anchor: 'center' })
+                                    .setLngLat([this.userCoords.lng, this.userCoords.lat])
+                                    .setPopup(new window.maplibregl.Popup({ offset: 14 }).setText('Lokasi Anda Saat Ini'))
+                                    .addTo(this.map);
                             }
 
                             this.regionFilter = 'all';
@@ -372,63 +453,58 @@
         };
     </script>
 
-    <section class="bg-[#F4F6F5] min-h-[85vh] py-6 sm:py-9" x-data="tanikitaStoreLocator()">
-        <div class="tk-wrap space-y-5">
-            {{-- Enterprise Banjarbakula Network Banner --}}
-            <div class="rounded-3xl bg-[#135031] text-white p-6 sm:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-                <div class="max-w-2xl">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-emerald-100 text-[11px] font-extrabold tracking-wide uppercase">
-                        <x-lucide-map-pinned class="w-3.5 h-3.5" />
-                        <span>Jaringan Omnichannel · Metropolitan Banjarbakula</span>
-                    </span>
-                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-3 leading-tight">
-                        Lokasi Gerai &amp; Peta Jangkauan TaniKita Kalimantan Selatan
-                    </h1>
-                    <p class="text-xs sm:text-sm text-emerald-100/90 mt-2 leading-relaxed">
-                        Tersebar merata di seluruh <strong>5 wilayah Banjarbakula</strong>: Kota Banjarmasin, Kota Banjarbaru, Kab. Banjar, Kab. Barito Kuala, dan Kab. Tanah Laut untuk layanan Instan 60–90 menit, Reguler WITA, Click &amp; Collect Rp 0, hingga pasokan subuh B2B.
-                    </p>
-                </div>
-
-                <div class="grid grid-cols-3 gap-2.5 shrink-0">
-                    <div class="rounded-2xl bg-white/10 border border-white/15 px-4 py-3 text-center">
-                        <div class="text-xl sm:text-2xl font-extrabold">{{ $stores->count() }}</div>
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-100 mt-0.5">Gerai Aktif</div>
+    <section class="bg-[#F4F6F5] min-h-[85vh] py-5 sm:py-7" x-data="tanikitaStoreLocator()">
+        <div class="tk-wrap space-y-4">
+            {{-- Compact Store Network Header & Controls --}}
+            <div class="bg-white rounded-2xl border border-[#171A18]/10 p-4 sm:p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-extrabold text-[#171A18]">Lokasi Gerai &amp; Hub Banjarbakula ({{ $stores->count() }})</h1>
+                        <p class="text-xs text-[#58605B] mt-0.5">Pilih gerai aktif untuk stok real-time, tarif TaniExpress, atau ambil di gerai Rp 0.</p>
                     </div>
-                    <div class="rounded-2xl bg-white/10 border border-white/15 px-4 py-3 text-center">
-                        <div class="text-xl sm:text-2xl font-extrabold">{{ $regions->count() }}</div>
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-100 mt-0.5">Kota / Kab.</div>
-                    </div>
-                    <div class="rounded-2xl bg-white/10 border border-white/15 px-4 py-3 text-center">
-                        <div class="text-xl sm:text-2xl font-extrabold">4°C</div>
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-100 mt-0.5">Cold Chain</div>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Filter & GPS Toolbar --}}
-            <div class="bg-white rounded-2xl border border-[#171A18]/10 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 lg:pb-0">
-                    <button
-                        type="button"
-                        @click="filterByRegion('all')"
-                        :class="regionFilter === 'all' ? 'bg-[#171A18] text-white' : 'bg-[#F4F6F5] text-[#171A18] hover:bg-[#EFF8F3]'"
-                        class="px-3.5 h-9 rounded-xl text-xs font-extrabold transition cursor-pointer shrink-0"
-                    >
-                        Semua ({{ $stores->count() }})
-                    </button>
-                    <template x-for="reg in regions" :key="reg">
+                    <div class="flex items-center gap-2">
                         <button
                             type="button"
-                            @click="filterByRegion(reg)"
-                            :class="regionFilter === reg ? 'bg-[#1B6B42] text-white' : 'bg-[#F4F6F5] text-[#171A18] hover:bg-[#EFF8F3]'"
-                            class="px-3.5 h-9 rounded-xl text-xs font-bold transition cursor-pointer shrink-0"
-                            x-text="reg + ' (' + countByRegion(reg) + ')'"
-                        ></button>
-                    </template>
+                            @click="locateNearest()"
+                            :disabled="locating"
+                            class="h-9 px-3.5 rounded-xl bg-[#EFF8F3] hover:bg-[#1B6B42] text-[#135031] hover:text-white border border-[#1B6B42]/25 text-xs font-extrabold transition cursor-pointer shrink-0 inline-flex items-center gap-1.5"
+                        >
+                            <x-lucide-locate-fixed class="w-3.5 h-3.5" />
+                            <span x-text="locating ? 'Mencari...' : 'Gerai Terdekat'"></span>
+                        </button>
+                        <button
+                            type="button"
+                            @click="fitAllStores()"
+                            class="h-9 px-3 rounded-xl border border-[#171A18]/15 bg-white hover:border-[#1B6B42] text-xs font-bold text-[#171A18] cursor-pointer shrink-0 inline-flex items-center gap-1.5"
+                        >
+                            <x-lucide-rotate-ccw class="w-3.5 h-3.5" />
+                            <span>Reset</span>
+                        </button>
+                    </div>
                 </div>
 
-                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
-                    <div class="relative w-full sm:w-52">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-3 border-t border-[#171A18]/8">
+                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 lg:pb-0">
+                        <button
+                            type="button"
+                            @click="filterByRegion('all')"
+                            :class="regionFilter === 'all' ? 'bg-[#171A18] text-white' : 'bg-[#F4F6F5] text-[#171A18] hover:bg-[#EFF8F3]'"
+                            class="px-3 h-8 rounded-lg text-xs font-extrabold transition cursor-pointer shrink-0"
+                        >
+                            Semua ({{ $stores->count() }})
+                        </button>
+                        <template x-for="reg in regions" :key="reg">
+                            <button
+                                type="button"
+                                @click="filterByRegion(reg)"
+                                :class="regionFilter === reg ? 'bg-[#1B6B42] text-white' : 'bg-[#F4F6F5] text-[#171A18] hover:bg-[#EFF8F3]'"
+                                class="px-3 h-8 rounded-lg text-xs font-bold transition cursor-pointer shrink-0"
+                                x-text="reg + ' (' + countByRegion(reg) + ')'"
+                            ></button>
+                        </template>
+                    </div>
+
+                    <div class="relative w-full lg:w-64 shrink-0">
                         <x-lucide-search class="w-3.5 h-3.5 text-[#58605B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                             type="search"
@@ -437,23 +513,6 @@
                             class="h-9 w-full rounded-xl border border-[#171A18]/15 bg-[#FAFAFA] focus:bg-white pl-8 pr-3 text-xs outline-none focus:border-[#1B6B42]"
                         >
                     </div>
-                    <button
-                        type="button"
-                        @click="locateNearest()"
-                        :disabled="locating"
-                        class="h-9 px-3.5 rounded-xl bg-[#EFF8F3] hover:bg-[#1B6B42] text-[#135031] hover:text-white border border-[#1B6B42]/25 text-xs font-extrabold transition cursor-pointer shrink-0 inline-flex items-center gap-1.5"
-                    >
-                        <x-lucide-locate-fixed class="w-3.5 h-3.5" />
-                        <span x-text="locating ? 'Mencari...' : 'Gerai Terdekat'"></span>
-                    </button>
-                    <button
-                        type="button"
-                        @click="fitAllStores()"
-                        class="h-9 px-3 rounded-xl border border-[#171A18]/15 bg-white hover:border-[#1B6B42] text-xs font-bold text-[#171A18] cursor-pointer shrink-0 inline-flex items-center gap-1.5"
-                    >
-                        <x-lucide-rotate-ccw class="w-3.5 h-3.5" />
-                        <span>Reset</span>
-                    </button>
                 </div>
             </div>
 
@@ -516,13 +575,13 @@
 
                             <div class="flex items-center justify-between gap-2 pt-1">
                                 <a
-                                    :href="`https://www.openstreetmap.org/directions?to=${st.latitude},${st.longitude}`"
+                                    :href="`https://www.google.com/maps/dir/?api=1&destination=${st.latitude},${st.longitude}&travelmode=driving`"
                                     target="_blank"
                                     rel="noopener"
                                     @click.stop
-                                    class="inline-flex items-center gap-1 text-xs font-bold text-[#58605B] hover:text-[#1B6B42]"
+                                    class="inline-flex items-center gap-1 text-xs font-bold text-[#1A73E8] hover:underline"
                                 >
-                                    <span>Buka Rute Peta</span>
+                                    <span>Buka di Google Maps</span>
                                     <x-lucide-external-link class="w-3.5 h-3.5" />
                                 </a>
 
@@ -554,33 +613,20 @@
                         <div class="px-4 py-3 border-b border-[#171A18]/8 flex flex-wrap items-center justify-between gap-2 text-xs">
                             <div class="inline-flex items-center gap-1.5 font-extrabold text-[#171A18]">
                                 <x-lucide-map class="w-4 h-4 text-[#1B6B42]" />
-                                <span>Peta Interaktif OpenStreetMap — Banjarbakula</span>
+                                <span>Peta Gerai &amp; Jangkauan — Banjarbakula</span>
                             </div>
                             <div class="flex flex-wrap items-center gap-3 text-[11px] text-[#58605B] font-semibold">
                                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#103E26] ring-2 ring-amber-400"></span> Hub Utama</span>
                                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#1B6B42]"></span> Gerai Cabang</span>
                                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#D45218]"></span> Dipilih</span>
-                            </div>
-                        </div>
-                        <div id="banjarbakula-map" class="w-full h-[420px] sm:h-[520px] bg-[#EAF0EC]"></div>
-                    </div>
-
-                    {{-- Selected Store Detail Strip --}}
-                    <template x-if="selectedStore">
-                        <div class="bg-white rounded-2xl border border-[#171A18]/10 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-                            <div>
-                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#1B6B42]" x-text="selectedStore.region + ' · Radius Layanan ' + selectedStore.coverage_radius_km + ' km'"></div>
-                                <div class="font-extrabold text-sm text-[#171A18] mt-0.5" x-text="selectedStore.name"></div>
-                                <div class="text-[#58605B] mt-0.5">
-                                    Layanan: <strong>Instan 60–90 mnt</strong> · <strong>Terjadwal WITA</strong> · <strong>Click &amp; Collect Rp 0</strong> · <strong>B2B Subuh 05:30</strong>
+                                <div class="inline-flex rounded-lg bg-[#F4F6F5] border border-[#171A18]/10 p-0.5 text-[10px] font-extrabold">
+                                    <button type="button" @click="setMapLayer('road')" :class="mapLayer === 'road' ? 'bg-[#1B6B42] text-white' : 'text-[#58605B] hover:text-[#171A18]'" class="px-2 py-0.5 rounded-md transition cursor-pointer">Vektor</button>
+                                    <button type="button" @click="setMapLayer('satellite')" :class="mapLayer === 'satellite' ? 'bg-[#1B6B42] text-white' : 'text-[#58605B] hover:text-[#171A18]'" class="px-2 py-0.5 rounded-md transition cursor-pointer">Satelit</button>
                                 </div>
                             </div>
-                            <a href="{{ route('catalog') }}" class="px-4 h-9 inline-flex items-center gap-1.5 rounded-xl bg-[#171A18] hover:bg-black text-white font-extrabold transition">
-                                <span>Belanja di Gerai Ini</span>
-                                <x-lucide-arrow-right class="w-3.5 h-3.5" />
-                            </a>
                         </div>
-                    </template>
+                        <div id="banjarbakula-map" class="w-full h-[460px] sm:h-[580px] bg-[#EAF0EC]"></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -588,9 +634,5 @@
 @endsection
 
 @push('scripts')
-    <script
-        src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-        crossorigin=""
-    ></script>
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 @endpush
