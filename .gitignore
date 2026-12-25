@@ -23,6 +23,9 @@
 /public/fonts-manifest.dev.json
 /public/hot
 /public/storage
+/ml-service/models
+/ml-service/datasets/*.csv
+/ml-service/__pycache__
 /storage/*.key
 /storage/pail
 /vendor
