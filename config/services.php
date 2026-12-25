@@ -35,4 +35,20 @@ return [
         ],
     ],
 
+    'ml' => [
+        'enabled' => filter_var(env('ML_SERVICE_ENABLED', true), FILTER_VALIDATE_BOOL),
+        'url' => rtrim((string) env('ML_SERVICE_URL', 'http://127.0.0.1:8001'), '/'),
+        'token' => (string) env('ML_SERVICE_TOKEN', ''),
+        'timeout' => (float) env('ML_SERVICE_TIMEOUT', 1.5),
+    ],
+
+    'google_maps' => [
+        'api_key' => (string) env('GOOGLE_MAPS_API_KEY', ''),
+        'map_id' => (string) env('GOOGLE_MAPS_MAP_ID', ''),
+    ],
+
+    'geo' => [
+        'ca_bundle' => (string) env('GEO_CA_BUNDLE', ''),
+    ],
+
 ];

@@ -47,6 +47,10 @@
             "Composer\\Config::disableProcessTimeout",
             "@php artisan dev"
         ],
+        "ml": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php artisan ml:serve"
+        ],
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"

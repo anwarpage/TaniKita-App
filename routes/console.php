@@ -1,8 +1,10 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use App\Jobs\SyncMlModelsJob;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// Weekly automated ML retraining from verified completed local orders & active catalog
+Schedule::job(new SyncMlModelsJob)
+    ->weeklyOn(1, '02:00')
+    ->timezone('Asia/Makassar')
+    ->withoutOverlapping();
