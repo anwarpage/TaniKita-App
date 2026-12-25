@@ -1,0 +1,252 @@
+@import './admin-font.css';
+
+/* TaniKita OMS — Unicorn Tech Enterprise Admin Design System */
+.oms-root {
+    --oms-canvas: #f5f6f4;
+    --oms-rail: #eff1ee;
+    --oms-surface: #ffffff;
+    --oms-surface-subtle: #f8f9f7;
+    --oms-ink: #141816;
+    --oms-ink-secondary: #4c5550;
+    --oms-ink-muted: #6c7570;
+    --oms-border: rgba(20, 24, 22, 0.09);
+    --oms-border-strong: rgba(20, 24, 22, 0.16);
+    --oms-brand: #135031;
+    --oms-brand-hover: #0e3d25;
+    --oms-brand-tint: #ebf4ef;
+    --oms-accent: #1b6b42;
+    --oms-warn-bg: #fef7e6;
+    --oms-warn-ink: #924c0a;
+    --oms-danger-bg: #fef0f0;
+    --oms-danger-ink: #a61d24;
+    --oms-info-bg: #eef4fb;
+    --oms-info-ink: #1e4d82;
+
+    font-family: 'Public Sans', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    background-color: var(--oms-canvas);
+    color: var(--oms-ink);
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+}
+
+.oms-title {
+    font-family: 'Public Sans', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    font-weight: 630;
+    letter-spacing: -0.018em;
+    line-height: 1.2;
+    color: var(--oms-ink);
+}
+
+.oms-surface {
+    background-color: var(--oms-surface);
+    border: 1px solid var(--oms-border);
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(20, 24, 22, 0.03);
+}
+
+.oms-kpi {
+    background-color: var(--oms-surface);
+    border: 1px solid var(--oms-border);
+    border-radius: 14px;
+    transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.oms-kpi-interactive:hover {
+    border-color: rgba(19, 80, 49, 0.28);
+    box-shadow: 0 6px 18px rgba(20, 24, 22, 0.05);
+    transform: translateY(-1px);
+}
+
+.oms-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    background-color: var(--oms-brand);
+    color: #ffffff;
+    font-weight: 600;
+    border-radius: 9px;
+    transition: background-color 140ms ease, transform 120ms ease;
+    cursor: pointer;
+}
+
+.oms-btn-primary:hover:not(:disabled) {
+    background-color: var(--oms-brand-hover);
+}
+
+.oms-btn-primary:active:not(:disabled) {
+    transform: scale(0.985);
+}
+
+.oms-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    background-color: #ffffff;
+    color: var(--oms-ink);
+    border: 1px solid var(--oms-border-strong);
+    font-weight: 600;
+    border-radius: 9px;
+    transition: background-color 140ms ease, border-color 140ms ease;
+    cursor: pointer;
+}
+
+.oms-btn-secondary:hover:not(:disabled) {
+    background-color: #f3f5f3;
+    border-color: rgba(20, 24, 22, 0.24);
+}
+
+.oms-input {
+    border: 1px solid rgba(20, 24, 22, 0.16);
+    background-color: #ffffff;
+    color: var(--oms-ink);
+    border-radius: 9px;
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.oms-input:focus {
+    outline: none;
+    border-color: var(--oms-brand);
+    box-shadow: 0 0 0 3px rgba(19, 80, 49, 0.12);
+}
+
+/* Ledger-Room table ergonomics: pinned primary column, tabular alignment, clean dividers */
+.oms-ledger-wrap {
+    overflow-x: auto;
+    scroll-padding-inline-start: 14rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.oms-ledger {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    text-align: left;
+}
+
+.oms-ledger thead th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background-color: #f8f9f7;
+    border-bottom: 1px solid var(--oms-border);
+    color: var(--oms-ink-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 0.65rem 0.875rem;
+    white-space: nowrap;
+}
+
+.oms-ledger tbody td,
+.oms-ledger tbody th[scope='row'] {
+    border-bottom: 1px solid rgba(20, 24, 22, 0.06);
+    padding: 0.75rem 0.875rem;
+    vertical-align: top;
+    font-weight: 400;
+}
+
+.oms-ledger tbody tr:last-child td,
+.oms-ledger tbody tr:last-child th[scope='row'] {
+    border-bottom: none;
+}
+
+.oms-ledger tbody tr {
+    transition: background-color 120ms ease;
+}
+
+.oms-ledger tbody tr:hover td,
+.oms-ledger tbody tr:hover th[scope='row'] {
+    background-color: #f8faf8;
+}
+
+.oms-ledger tr.is-selected td,
+.oms-ledger tr.is-selected th[scope='row'] {
+    background-color: #edf6f1;
+}
+
+@media (min-width: 768px) {
+    .oms-ledger th.oms-pin,
+    .oms-ledger td.oms-pin {
+        position: sticky;
+        left: 0;
+        z-index: 5;
+        background-color: #ffffff;
+    }
+
+    .oms-ledger thead th.oms-pin {
+        z-index: 15;
+        background-color: #f8f9f7;
+    }
+
+    .oms-ledger tbody tr:hover th.oms-pin,
+    .oms-ledger tbody tr:hover td.oms-pin {
+        background-color: #f8faf8;
+    }
+
+    .oms-ledger tr.is-selected th.oms-pin,
+    .oms-ledger tr.is-selected td.oms-pin {
+        background-color: #edf6f1;
+    }
+}
+
+.oms-nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #36403a;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.oms-nav-item:hover {
+    background-color: rgba(20, 24, 22, 0.05);
+    color: #141816;
+}
+
+.oms-nav-item.is-active {
+    background-color: #ffffff;
+    color: #135031;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(20, 24, 22, 0.06), 0 0 0 1px rgba(20, 24, 22, 0.06);
+}
+
+.oms-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.875rem;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--oms-ink-secondary);
+    transition: background-color 120ms ease, color 120ms ease;
+    white-space: nowrap;
+}
+
+.oms-tab:hover {
+    background-color: rgba(20, 24, 22, 0.045);
+    color: var(--oms-ink);
+}
+
+.oms-tab.is-active {
+    background-color: #141816;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .oms-kpi,
+    .oms-btn-primary,
+    .oms-btn-secondary,
+    .oms-nav-item,
+    .oms-tab,
+    .oms-ledger tbody tr {
+        transition: none !important;
+        transform: none !important;
+    }
+}

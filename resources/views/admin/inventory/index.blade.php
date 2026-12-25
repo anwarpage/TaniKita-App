@@ -2,13 +2,25 @@
 
 @section('title', 'Produk & Stok Cabang — TaniKita OMS')
 @section('page_title', 'Produk & Stok Cabang')
-@section('page_subtitle', 'Kelola katalog produk, pilihan ukuran/varian, harga & stok per cabang, serta riwayat keluar-masuk stok.')
+@section('page_subtitle', 'Kelola katalog produk, varian ukuran, harga & stok per cabang, promo tebus sore, dan mutasi stok.')
+
+@section('topbar_actions')
+    <button
+        type="button"
+        @click="$dispatch('open-add-product-modal')"
+        class="oms-btn-primary h-9 px-3.5 text-[12.5px]"
+    >
+        <x-lucide-plus class="w-3.5 h-3.5" />
+        <span>Tambah Produk</span>
+    </button>
+@endsection
 
 @section('admin_content')
     @php
         $unitTypes = \App\Models\ProductVariant::UNIT_TYPES;
         $selectedStore = $stores->firstWhere('id', $selectedStoreId);
         $totalStoresCount = $stores->count();
+        $canDeleteMaster = auth()->user()?->roleEnum() !== \App\Enums\UserRole::WarehouseStaff;
         $pageProductIds = $products->pluck('id')->map(fn ($id): int => (int) $id)->values()->all();
         $storesForJs = $stores->map(fn ($st): array => [
             'id' => (int) $st->id,
@@ -38,9 +50,7 @@
                 addFiles(event) {
                     const incoming = Array.from(event.target.files || []);
                     for (const file of incoming) {
-                        if (this.items.length >= this.maxFiles) {
-                            break;
-                        }
+                        if (this.items.length >= this.maxFiles) break;
                         const duplicate = this.items.some(
                             (it) => it.kind === 'new' && it.file.name === file.name && it.file.size === file.size && it.file.lastModified === file.lastModified
                         );
@@ -65,9 +75,7 @@
                     this.syncInput();
                 },
                 moveItem(from, to) {
-                    if (from < 0 || to < 0 || from >= this.items.length || to >= this.items.length || from === to) {
-                        return;
-                    }
+                    if (from < 0 || to < 0 || from >= this.items.length || to >= this.items.length || from === to) return;
                     const moved = this.items.splice(from, 1)[0];
                     this.items.splice(to, 0, moved);
                     this.syncInput();
@@ -94,14 +102,10 @@
                     this.dragOverIndex = null;
                 },
                 syncInput() {
-                    if (!this.$refs.photosInput) {
-                        return;
-                    }
+                    if (!this.$refs.photosInput) return;
                     const dt = new DataTransfer();
                     for (const item of this.items) {
-                        if (item.kind === 'new') {
-                            dt.items.add(item.file);
-                        }
+                        if (item.kind === 'new') dt.items.add(item.file);
                     }
                     this.$refs.photosInput.files = dt.files;
                 },
@@ -113,9 +117,7 @@
                 },
                 revokeAllNew() {
                     for (const item of this.items) {
-                        if (item.kind === 'new' && item.url) {
-                            URL.revokeObjectURL(item.url);
-                        }
+                        if (item.kind === 'new' && item.url) URL.revokeObjectURL(item.url);
                     }
                 },
                 reset() {
@@ -128,30 +130,15 @@
 
         window.inventoryPageState = function (config) {
             const unitSuffixMap = {
-                gram: 'gr',
-                kg: 'kg',
-                ml: 'ml',
-                liter: 'L',
-                ikat: 'ikat',
-                butir: 'butir',
-                buah: 'buah',
-                sisir: 'sisir',
-                papan: 'papan',
-                pcs: 'pcs',
-                box: 'box',
-                pouch: 'pouch',
-                botol: 'botol',
-                tray: 'tray',
-                pack: 'pack',
+                gram: 'gr', kg: 'kg', ml: 'ml', liter: 'L', ikat: 'ikat',
+                butir: 'butir', buah: 'buah', sisir: 'sisir', papan: 'papan',
+                pcs: 'pcs', box: 'box', pouch: 'pouch', botol: 'botol', tray: 'tray', pack: 'pack',
             };
 
             const makeBranchState = (stores, defaultStoreId) => {
                 const map = {};
                 for (const st of stores) {
-                    map[st.id] = {
-                        enabled: st.id === defaultStoreId,
-                        stock: 20,
-                    };
+                    map[st.id] = { enabled: st.id === defaultStoreId, stock: 20 };
                 }
                 return map;
             };
@@ -166,53 +153,29 @@
                 bulkBranchModal: false,
                 showAddAdvanced: false,
                 showEditAdvanced: false,
-
-                // Add modal dynamic variants
                 variantUid: 1,
-                addVariants: [
-                    { uid: 1, unit_value: 1, unit_type: 'kg', price: '', label: '' },
-                ],
+                addVariants: [{ uid: 1, unit_value: 1, unit_type: 'kg', price: '', label: '' }],
                 defaultVariantIndex: 0,
-
-                // Add modal branch selection & per-branch stock
                 branchSearch: '',
                 quickBranchStock: 20,
                 addBranches: makeBranchState(config.stores || [], config.selectedStoreId || 0),
-
-                // Bulk branch modal
                 bulkBranchAction: 'assign',
                 bulkBranchSearch: '',
                 bulkInitialStock: 20,
                 bulkStoreIds: [config.selectedStoreId || 0].filter(Boolean),
-
-                // Edit modal state
                 editing: {
-                    id: null,
-                    category_id: '',
-                    name: '',
-                    unit: '',
-                    default_variant_id: '',
-                    price: 0,
-                    b2b_min_qty: 5,
-                    b2b_price: '',
-                    origin: '',
-                    short_description: '',
-                    description: '',
-                    is_private_label: false,
-                    is_active: true,
-                    photos: [],
-                    variants: [],
+                    id: null, category_id: '', name: '', unit: '', default_variant_id: '',
+                    price: 0, b2b_min_qty: 5, b2b_price: '', origin: '',
+                    short_description: '', description: '', is_private_label: false,
+                    is_active: true, photos: [], variants: [],
                 },
 
                 formatAutoLabel(val, type) {
                     const num = parseFloat(val);
-                    if (Number.isNaN(num) || num <= 0) {
-                        return '';
-                    }
+                    if (Number.isNaN(num) || num <= 0) return '';
                     const formatted = Number.isInteger(num) ? String(num) : String(num).replace('.', ',');
                     return `${formatted} ${unitSuffixMap[type] || type}`;
                 },
-
                 openAddModal() {
                     this.variantUid = 1;
                     this.addVariants = [{ uid: 1, unit_value: 1, unit_type: 'kg', price: '', label: '' }];
@@ -224,89 +187,53 @@
                     this.addModal = true;
                     this.$dispatch('reset-add-photos');
                 },
-
                 addVariantRow() {
                     this.variantUid += 1;
-                    this.addVariants.push({
-                        uid: this.variantUid,
-                        unit_value: 500,
-                        unit_type: 'gram',
-                        price: '',
-                        label: '',
-                    });
+                    this.addVariants.push({ uid: this.variantUid, unit_value: 500, unit_type: 'gram', price: '', label: '' });
                 },
-
                 removeVariantRow(idx) {
-                    if (this.addVariants.length <= 1) {
-                        return;
-                    }
+                    if (this.addVariants.length <= 1) return;
                     this.addVariants.splice(idx, 1);
-                    if (this.defaultVariantIndex >= this.addVariants.length) {
-                        this.defaultVariantIndex = 0;
-                    }
+                    if (this.defaultVariantIndex >= this.addVariants.length) this.defaultVariantIndex = 0;
                 },
-
                 get filteredAddStores() {
                     const q = this.branchSearch.trim().toLowerCase();
-                    if (!q) {
-                        return this.stores;
-                    }
+                    if (!q) return this.stores;
                     return this.stores.filter((st) => st.name.toLowerCase().includes(q) || st.city.toLowerCase().includes(q));
                 },
-
                 get enabledAddBranchCount() {
                     return Object.values(this.addBranches).filter((b) => b.enabled).length;
                 },
-
                 selectAllAddBranches(flag) {
-                    for (const st of this.stores) {
-                        this.addBranches[st.id].enabled = flag;
-                    }
+                    for (const st of this.stores) this.addBranches[st.id].enabled = flag;
                 },
-
                 applyQuickStockToEnabled() {
                     const val = Math.max(0, parseInt(this.quickBranchStock, 10) || 0);
                     for (const st of this.stores) {
-                        if (this.addBranches[st.id].enabled) {
-                            this.addBranches[st.id].stock = val;
-                        }
+                        if (this.addBranches[st.id].enabled) this.addBranches[st.id].stock = val;
                     }
                 },
-
                 get allPageSelected() {
                     return this.pageProductIds.length > 0 && this.pageProductIds.every((id) => this.selectedIds.includes(id));
                 },
-
                 toggleSelectAllPage(checked) {
-                    if (checked) {
-                        this.selectedIds = [...this.pageProductIds];
-                    } else {
-                        this.selectedIds = [];
-                    }
+                    this.selectedIds = checked ? [...this.pageProductIds] : [];
                 },
-
                 toggleSelectProduct(id, checked) {
                     if (checked) {
-                        if (!this.selectedIds.includes(id)) {
-                            this.selectedIds.push(id);
-                        }
+                        if (!this.selectedIds.includes(id)) this.selectedIds.push(id);
                     } else {
                         this.selectedIds = this.selectedIds.filter((item) => item !== id);
                     }
                 },
-
                 get filteredBulkStores() {
                     const q = this.bulkBranchSearch.trim().toLowerCase();
-                    if (!q) {
-                        return this.stores;
-                    }
+                    if (!q) return this.stores;
                     return this.stores.filter((st) => st.name.toLowerCase().includes(q) || st.city.toLowerCase().includes(q));
                 },
-
                 selectAllBulkBranches(flag) {
                     this.bulkStoreIds = flag ? this.stores.map((st) => st.id) : [];
                 },
-
                 openEdit(p) {
                     this.editing = { ...p };
                     this.showEditAdvanced = false;
@@ -323,173 +250,205 @@
             pageProductIds: @js($pageProductIds),
             selectedStoreId: {{ (int) $selectedStoreId }}
         })"
-        class="space-y-5"
+        @open-add-product-modal.window="openAddModal()"
+        @keydown.escape.window="addModal = false; editModal = false; bulkBranchModal = false"
+        class="space-y-4"
     >
-        {{-- Top Sub-Navigation & Actions --}}
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="inline-flex rounded-xl bg-white border border-slate-200 p-1 text-xs font-bold">
-                <a href="{{ route('admin.inventory.index', ['store_id' => $selectedStoreId, 'view' => 'products']) }}" class="px-3.5 py-1.5 rounded-lg {{ $viewTab === 'products' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100' }}">
-                    Daftar Produk
-                </a>
-                <a href="{{ route('admin.inventory.index', ['store_id' => $selectedStoreId, 'view' => 'movements']) }}" class="px-3.5 py-1.5 rounded-lg {{ $viewTab === 'movements' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100' }}">
-                    Riwayat Stok
-                </a>
-            </div>
-
-            <button type="button" @click="openAddModal()" class="px-4 h-9 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer">
-                + Tambah Produk Baru
-            </button>
+        {{-- Branch Stock Health KPI Strip --}}
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <x-admin.stat-card
+                label="SKU Aktif di Cabang"
+                :value="$stockSummary['listed'].' SKU'"
+                :subtext="$selectedStore?->name ?? 'Cabang terpilih'"
+                icon="lucide-boxes"
+                tone="brand"
+                :href="route('admin.inventory.index', ['store_id' => $selectedStoreId, 'branch_status' => 'listed'])"
+            />
+            <x-admin.stat-card
+                label="Stok Menipis (1–10)"
+                :value="$stockSummary['low'].' SKU'"
+                subtext="Perlu dijadwalkan restock"
+                icon="lucide-alert-triangle"
+                :tone="$stockSummary['low'] > 0 ? 'warn' : 'neutral'"
+                :href="route('admin.inventory.index', ['store_id' => $selectedStoreId, 'stock_filter' => 'low'])"
+            />
+            <x-admin.stat-card
+                label="Stok Habis (0)"
+                :value="$stockSummary['out'].' SKU'"
+                subtext="Berisiko kehilangan penjualan"
+                icon="lucide-package-x"
+                :tone="$stockSummary['out'] > 0 ? 'danger' : 'neutral'"
+                :href="route('admin.inventory.index', ['store_id' => $selectedStoreId, 'stock_filter' => 'out'])"
+            />
+            <x-admin.stat-card
+                label="Promo Tebus Sore"
+                :value="$stockSummary['flash_sale'].' SKU'"
+                subtext="Diskon khusus cabang ini"
+                icon="lucide-zap"
+                tone="info"
+            />
         </div>
 
-        {{-- Filter Bar --}}
-        <form action="{{ route('admin.inventory.index') }}" method="GET" class="bg-white rounded-2xl border border-slate-200 p-4 grid grid-cols-2 md:grid-cols-7 gap-2.5 text-xs">
-            <input type="hidden" name="view" value="{{ $viewTab }}">
-            <select name="store_id" onchange="this.form.submit()" class="rounded-lg border border-emerald-400 bg-emerald-50/60 px-2.5 py-2 font-bold text-emerald-950">
-                @foreach($stores as $st)
-                    <option value="{{ $st->id }}" @selected($selectedStoreId === $st->id)>Cabang: {{ $st->name }}</option>
-                @endforeach
-            </select>
-            <select name="branch_status" onchange="this.form.submit()" class="rounded-lg border border-slate-300 px-2.5 py-2 font-semibold">
-                <option value="all" @selected($branchStatus === 'all')>Semua Status Cabang</option>
-                <option value="listed" @selected($branchStatus === 'listed')>Dijual di Cabang Ini</option>
-                <option value="unlisted" @selected($branchStatus === 'unlisted')>Belum Dijual di Cabang Ini</option>
-            </select>
-            <input type="search" name="q" value="{{ $search }}" placeholder="Cari nama / kode produk..." class="col-span-2 rounded-lg border border-slate-300 px-3 py-2">
-            <select name="category_id" class="rounded-lg border border-slate-300 px-2.5 py-2 font-semibold">
-                <option value="">Semua Kategori</option>
-                @foreach($categories as $cat)
-                    <option value="{{ $cat->id }}" @selected($categoryId === $cat->id)>{{ $cat->name }}</option>
-                @endforeach
-            </select>
-            <select name="stock_filter" class="rounded-lg border border-slate-300 px-2.5 py-2 font-semibold">
-                <option value="all" @selected($stockFilter === 'all')>Semua Stok</option>
-                <option value="low" @selected($stockFilter === 'low')>Stok Menipis (1–10)</option>
-                <option value="out" @selected($stockFilter === 'out')>Stok Habis (0)</option>
-            </select>
-            <button type="submit" class="rounded-lg bg-slate-900 hover:bg-black text-white font-bold px-3 py-2 cursor-pointer">Terapkan</button>
-        </form>
+        {{-- View Switcher & Unified Filter Toolbar --}}
+        <div class="oms-surface p-3 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-black/8">
+                <div class="flex items-center gap-1">
+                    <a href="{{ route('admin.inventory.index', ['store_id' => $selectedStoreId, 'view' => 'products']) }}" class="oms-tab {{ $viewTab === 'products' ? 'is-active' : '' }}">
+                        Daftar Produk
+                    </a>
+                    <a href="{{ route('admin.inventory.index', ['store_id' => $selectedStoreId, 'view' => 'movements']) }}" class="oms-tab {{ $viewTab === 'movements' ? 'is-active' : '' }}">
+                        Riwayat Mutasi Stok
+                    </a>
+                </div>
+                <div class="text-[12px] text-[#58605b]">
+                    Konteks harga &amp; stok: <strong class="text-[#135031]">{{ $selectedStore?->name ?? '-' }}</strong>
+                </div>
+            </div>
+
+            <form action="{{ route('admin.inventory.index') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 text-[12.5px]">
+                <input type="hidden" name="view" value="{{ $viewTab }}">
+                <select name="store_id" aria-label="Pilih cabang" onchange="this.form.submit()" class="oms-input lg:col-span-3 h-9 px-2.5 font-semibold border-[#135031]/35 bg-[#ebf4ef]/45 text-[#135031]">
+                    @foreach($stores as $st)
+                        <option value="{{ $st->id }}" @selected($selectedStoreId === $st->id)>Cabang: {{ $st->name }}</option>
+                    @endforeach
+                </select>
+                <div class="lg:col-span-3 relative">
+                    <x-lucide-search class="w-4 h-4 text-[#6c7570] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input type="search" name="q" value="{{ $search }}" placeholder="Cari nama, SKU, atau kebun…" class="oms-input w-full h-9 pl-9 pr-3">
+                </div>
+                <select name="branch_status" aria-label="Status cabang" onchange="this.form.submit()" class="oms-input lg:col-span-2 h-9 px-2.5 font-medium">
+                    <option value="all" @selected($branchStatus === 'all')>Semua Status</option>
+                    <option value="listed" @selected($branchStatus === 'listed')>Dijual di Cabang</option>
+                    <option value="unlisted" @selected($branchStatus === 'unlisted')>Belum Dijual</option>
+                </select>
+                <select name="category_id" aria-label="Kategori" class="oms-input lg:col-span-2 h-9 px-2.5 font-medium">
+                    <option value="">Semua Kategori</option>
+                    @foreach($categories as $cat)
+                        <option value="{{ $cat->id }}" @selected($categoryId === $cat->id)>{{ $cat->name }}</option>
+                    @endforeach
+                </select>
+                <div class="lg:col-span-2 flex gap-1.5">
+                    <select name="stock_filter" aria-label="Filter stok" class="oms-input flex-1 h-9 px-2 font-medium">
+                        <option value="all" @selected($stockFilter === 'all')>Semua Stok</option>
+                        <option value="low" @selected($stockFilter === 'low')>Menipis (1–10)</option>
+                        <option value="out" @selected($stockFilter === 'out')>Habis (0)</option>
+                    </select>
+                    <button type="submit" class="oms-btn-primary h-9 px-3 text-[12.5px]">Filter</button>
+                </div>
+            </form>
+        </div>
 
         @if($viewTab === 'movements')
-            {{-- Stock Movement History Table --}}
-            <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs">
-                        <thead class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
+            {{-- Stock Movement Audit Ledger --}}
+            <div class="oms-surface overflow-hidden">
+                <div class="oms-ledger-wrap">
+                    <table class="oms-ledger text-[13px]">
+                        <thead>
                             <tr>
-                                <th class="py-3 px-4">Waktu</th>
-                                <th class="py-3 px-3">Produk &amp; Cabang</th>
-                                <th class="py-3 px-3">Jenis Aktivitas</th>
-                                <th class="py-3 px-3 text-right">Perubahan</th>
-                                <th class="py-3 px-3 text-right">Stok Sebelum &rarr; Sesudah</th>
-                                <th class="py-3 px-4">Catatan &amp; Petugas</th>
+                                <th class="pl-5">Waktu</th>
+                                <th class="oms-pin">Produk &amp; Cabang</th>
+                                <th>Aktivitas</th>
+                                <th class="text-right">Delta</th>
+                                <th class="text-right">Stok Sebelum &rarr; Sesudah</th>
+                                <th class="pr-5">Referensi &amp; Petugas</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100">
+                        <tbody>
                             @forelse($movements as $mov)
                                 <tr>
-                                    <td class="py-3 px-4 whitespace-nowrap text-slate-500">{{ $mov->created_at->format('d M Y, H:i') }}</td>
-                                    <td class="py-3 px-3">
-                                        <div class="font-bold text-slate-900">{{ $mov->product?->name }}</div>
-                                        <div class="text-[11px] text-slate-500">{{ $mov->store?->name }}</div>
+                                    <td class="pl-5 whitespace-nowrap text-[#58605b] tabular-nums">{{ $mov->created_at->format('d M Y, H:i') }}</td>
+                                    <th scope="row" class="oms-pin">
+                                        <div class="font-semibold text-[#141816]">{{ $mov->product?->name }}</div>
+                                        <div class="text-[11.5px] text-[#58605b]">{{ $mov->store?->name }}</div>
+                                    </th>
+                                    <td>
+                                        <span class="px-2 py-0.5 rounded-md bg-[#eff1ee] text-[#424b46] text-[11.5px] font-medium">{{ $mov->typeLabel() }}</span>
                                     </td>
-                                    <td class="py-3 px-3">
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-800">{{ $mov->typeLabel() }}</span>
-                                    </td>
-                                    <td class="py-3 px-3 text-right font-extrabold tabular-nums {{ $mov->quantity_change > 0 ? 'text-emerald-700' : 'text-rose-700' }}">
+                                    <td class="text-right font-semibold tabular-nums {{ $mov->quantity_change > 0 ? 'text-[#135031]' : 'text-[#a61d24]' }}">
                                         {{ $mov->quantity_change > 0 ? '+'.$mov->quantity_change : $mov->quantity_change }}
                                     </td>
-                                    <td class="py-3 px-3 text-right tabular-nums text-slate-700">
-                                        <span class="inline-flex items-center justify-end gap-1">
+                                    <td class="text-right tabular-nums text-[#424b46]">
+                                        <span class="inline-flex items-center justify-end gap-1.5">
                                             <span>{{ $mov->stock_before }}</span>
-                                            <x-lucide-arrow-right class="w-3 h-3 text-slate-400" />
-                                            <strong>{{ $mov->stock_after }}</strong>
+                                            <x-lucide-arrow-right class="w-3 h-3 text-[#6c7570]" />
+                                            <strong class="text-[#141816]">{{ $mov->stock_after }}</strong>
                                         </span>
                                     </td>
-                                    <td class="py-3 px-4">
-                                        <div class="font-semibold text-slate-800">{{ $mov->reference ?: '-' }}</div>
-                                        <div class="text-[11px] text-slate-500">{{ $mov->notes }} @if($mov->actor) · oleh {{ $mov->actor->name }} @endif</div>
+                                    <td class="pr-5">
+                                        <div class="font-medium text-[#141816]">{{ $mov->reference ?: '-' }}</div>
+                                        <div class="text-[11.5px] text-[#58605b]">{{ $mov->notes }} @if($mov->actor) · {{ $mov->actor->name }} @endif</div>
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="6" class="py-10 text-center text-slate-500">Belum ada riwayat perubahan stok.</td></tr>
+                                <tr>
+                                    <td colspan="6">
+                                        <x-admin.empty-state icon="lucide-history" title="Belum ada riwayat mutasi stok" description="Setiap restock, penyesuaian, dan potongan pesanan tercatat otomatis di sini." />
+                                    </td>
+                                </tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
-                <div class="p-4 border-t border-slate-200">{{ $movements->links() }}</div>
+                <div class="px-4 py-3 border-t border-black/8 bg-[#f8f9f7]">{{ $movements->links() }}</div>
             </div>
         @else
-            {{-- Info Banner about Branch Context --}}
-            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs text-emerald-950">
-                <div>
-                    Menampilkan pengaturan harga &amp; stok khusus untuk cabang <strong>{{ $selectedStore?->name ?? '-' }}</strong>. Perubahan harga di tabel ini hanya berlaku untuk cabang ini.
-                </div>
-                <div class="text-[11px] text-emerald-800 font-semibold">
-                    Centang produk untuk hapus massal atau atur cabang sekaligus.
-                </div>
-            </div>
-
-            {{-- Bulk Action Toolbar --}}
+            {{-- Bulk Selection Bar --}}
             <div
                 x-show="selectedIds.length > 0"
                 x-cloak
-                class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-900 bg-slate-900 text-white px-4 py-3 text-xs shadow-sm"
+                class="rounded-xl bg-[#141816] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-[12.5px]"
             >
                 <div class="flex items-center gap-3">
-                    <span class="font-extrabold"><span x-text="selectedIds.length"></span> produk dipilih</span>
-                    <button type="button" @click="selectedIds = []" class="text-slate-300 hover:text-white underline cursor-pointer">
-                        Batal Pilih
-                    </button>
+                    <span class="font-semibold tabular-nums"><span x-text="selectedIds.length"></span> produk dipilih</span>
+                    <button type="button" @click="selectedIds = []" class="text-white/70 hover:text-white underline cursor-pointer">Batal pilih</button>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <button
-                        type="button"
-                        @click="bulkBranchModal = true"
-                        class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer"
-                    >
+                    <button type="button" @click="bulkBranchModal = true" class="h-8 px-3.5 rounded-lg bg-[#1b6b42] hover:bg-[#22804f] text-white font-semibold cursor-pointer">
                         Atur Cabang Massal
                     </button>
-                    <form
-                        action="{{ route('admin.inventory.products.bulk_destroy') }}"
-                        method="POST"
-                        @submit="if (!confirm(`Hapus permanen ${selectedIds.length} produk terpilih dari SEMUA cabang? Tindakan ini tidak bisa dibatalkan.`)) { $event.preventDefault(); }"
-                    >
-                        @csrf
-                        @method('DELETE')
-                        <template x-for="id in selectedIds" :key="`bulk-del-${id}`">
-                            <input type="hidden" name="product_ids[]" :value="id">
-                        </template>
-                        <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold cursor-pointer">
-                            Hapus Terpilih
-                        </button>
-                    </form>
+                    @if($canDeleteMaster)
+                        <form
+                            action="{{ route('admin.inventory.products.bulk_destroy') }}"
+                            method="POST"
+                            @submit="if (!confirm(`Hapus permanen ${selectedIds.length} produk terpilih dari SEMUA cabang? Tindakan ini tidak bisa dibatalkan.`)) { $event.preventDefault(); }"
+                        >
+                            @csrf
+                            @method('DELETE')
+                            <template x-for="id in selectedIds" :key="`bulk-del-${id}`">
+                                <input type="hidden" name="product_ids[]" :value="id">
+                            </template>
+                            <button type="submit" class="h-8 px-3.5 rounded-lg bg-[#a61d24] hover:bg-[#8c161c] text-white font-semibold cursor-pointer">
+                                Hapus Terpilih
+                            </button>
+                        </form>
+                    @endif
                 </div>
             </div>
 
-            {{-- Products & Branch Stock Table --}}
-            <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs">
-                        <thead class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
+            {{-- Products & Branch Stock Ledger --}}
+            <div class="oms-surface overflow-hidden">
+                <div class="oms-ledger-wrap">
+                    <table class="oms-ledger text-[12.5px] [&_th]:!px-2.5 [&_td]:!px-2.5">
+                        <thead>
                             <tr>
-                                <th class="py-3 pl-4 pr-2 w-9">
+                                <th class="pl-3.5 pr-1.5 w-9">
                                     <input
                                         type="checkbox"
                                         aria-label="Pilih semua produk di halaman ini"
                                         :checked="allPageSelected"
                                         @change="toggleSelectAllPage($event.target.checked)"
-                                        class="w-4 h-4 rounded accent-emerald-700 cursor-pointer"
+                                        class="w-4 h-4 rounded accent-[#135031] cursor-pointer"
                                     >
                                 </th>
-                                <th class="py-3 px-3">Produk &amp; Ukuran</th>
-                                <th class="py-3 px-3">Status di Cabang Ini</th>
-                                <th class="py-3 px-3">Harga Cabang</th>
-                                <th class="py-3 px-3">Promo Tebus Sore</th>
-                                <th class="py-3 px-3">Stok Cabang</th>
-                                <th class="py-3 px-4 text-right">Aksi</th>
+                                <th class="oms-pin min-w-[190px] max-w-[230px]">Produk &amp; Varian</th>
+                                <th>Status</th>
+                                <th>Harga</th>
+                                <th>Tebus Sore</th>
+                                <th>Stok</th>
+                                <th class="text-right pr-3.5">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100">
+                        <tbody>
                             @forelse($products as $product)
                                 @php
                                     $stockRow = $product->storeStocks->first();
@@ -524,112 +483,110 @@
                                         ])->values()->all(),
                                     ];
                                 @endphp
-                                <tr class="hover:bg-slate-50/60" :class="selectedIds.includes({{ $product->id }}) ? 'bg-emerald-50/40' : ''">
-                                    <td class="py-3 pl-4 pr-2 align-middle">
+                                <tr :class="selectedIds.includes({{ $product->id }}) ? 'is-selected' : ''">
+                                    <td class="pl-4 pr-2 align-middle">
                                         <input
                                             type="checkbox"
                                             aria-label="Pilih {{ $product->name }}"
                                             :checked="selectedIds.includes({{ $product->id }})"
                                             @change="toggleSelectProduct({{ $product->id }}, $event.target.checked)"
-                                            class="w-4 h-4 rounded accent-emerald-700 cursor-pointer"
+                                            class="w-4 h-4 rounded accent-[#135031] cursor-pointer"
                                         >
                                     </td>
-                                    <td class="py-3 px-3">
-                                        <div class="flex items-center gap-3">
-                                            <img src="{{ asset($product->image ?? 'images/products/tomat.webp') }}" alt="" class="w-10 h-10 rounded-lg object-cover bg-slate-100 shrink-0">
-                                            <div>
-                                                <div class="font-bold text-slate-900">{{ $product->name }}</div>
-                                                <div class="text-[11px] text-slate-500">
-                                                    {{ $product->sku }} · {{ $product->category?->name }} · {{ $product->variants->count() }} ukuran
-                                                    · <span class="font-semibold text-slate-700">Dijual di {{ (int) $product->active_stores_count }}/{{ $totalStoresCount }} cabang</span>
+                                    <th scope="row" class="oms-pin max-w-[230px]">
+                                        <div class="flex items-center gap-2.5">
+                                            <img src="{{ asset($product->image ?? 'images/products/tomat.webp') }}" alt="" class="w-9 h-9 rounded-lg object-cover bg-[#eff1ee] shrink-0">
+                                            <div class="min-w-0">
+                                                <div class="font-semibold text-[#141816] truncate">{{ $product->name }}</div>
+                                                <div class="text-[11px] text-[#58605b] truncate">
+                                                    <span class="font-mono">{{ $product->sku }}</span> · {{ $product->variants->count() }} uk · {{ (int) $product->active_stores_count }}/{{ $totalStoresCount }} cbg
                                                 </div>
                                             </div>
                                         </div>
-                                    </td>
-                                    <td class="py-3 px-3 whitespace-nowrap">
-                                        <form action="{{ route('admin.inventory.branch_availability', $product) }}" method="POST" class="inline-flex items-center gap-1.5">
+                                    </th>
+                                    <td class="whitespace-nowrap">
+                                        <form action="{{ route('admin.inventory.branch_availability', $product) }}" method="POST" class="inline-flex items-center gap-2">
                                             @csrf
                                             @method('PATCH')
                                             <input type="hidden" name="store_id" value="{{ $selectedStoreId }}">
                                             <input type="hidden" name="is_available" value="{{ $isSoldHere ? 0 : 1 }}">
                                             @if($isSoldHere)
-                                                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Dijual</span>
-                                                <button type="submit" class="text-[11px] font-bold text-slate-500 hover:text-rose-700 underline cursor-pointer">
-                                                    Tarik
-                                                </button>
+                                                <x-admin.status-dot tone="success" label="Dijual" />
+                                                <button type="submit" class="text-[11.5px] font-medium text-[#58605b] hover:text-[#a61d24] underline cursor-pointer">Tarik</button>
                                             @else
-                                                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">Tidak Dijual</span>
-                                                <button type="submit" class="px-2 py-0.5 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold cursor-pointer">
-                                                    + Jual
-                                                </button>
+                                                <x-admin.status-dot tone="neutral" label="Nonaktif" />
+                                                <button type="submit" class="oms-btn-primary h-6 px-2 text-[11px]">+ Jual</button>
                                             @endif
                                         </form>
                                     </td>
-                                    <td class="py-3 px-3">
+                                    <td>
                                         <form id="stock-form-{{ $product->id }}" action="{{ route('admin.inventory.stock', $product) }}" method="POST">
                                             @csrf
                                             @method('PATCH')
                                             <input type="hidden" name="store_id" value="{{ $selectedStoreId }}">
-                                            <input type="number" name="price" value="{{ $branchPrice }}" min="500" class="w-24 rounded-lg border {{ $hasCustomPrice ? 'border-amber-400 bg-amber-50/50' : 'border-slate-300' }} px-2 py-1.5 font-bold tabular-nums">
-                                            <div class="text-[10px] mt-0.5 {{ $hasCustomPrice ? 'text-amber-700 font-bold' : 'text-slate-400' }}">
-                                                {{ $hasCustomPrice ? 'Harga khusus cabang' : 'Ikut harga standar' }}
+                                            <input type="number" name="price" value="{{ $branchPrice }}" min="500" class="oms-input w-21 h-8 px-2 text-[12px] font-semibold tabular-nums {{ $hasCustomPrice ? 'border-[#d97706] bg-[#fef7e6]/50' : '' }}">
+                                            <div class="text-[11px] mt-0.5 {{ $hasCustomPrice ? 'text-[#924c0a] font-medium' : 'text-[#6c7570]' }}">
+                                                {{ $hasCustomPrice ? 'Harga khusus' : 'Standar pusat' }}
                                             </div>
                                         </form>
                                     </td>
-                                    <td class="py-3 px-3">
+                                    <td>
                                         <div class="flex items-center gap-2">
-                                            <input type="checkbox" form="stock-form-{{ $product->id }}" name="is_flash_sale" value="1" @checked($branchFlash['is_flash_sale']) class="accent-rose-600">
-                                            <input type="number" form="stock-form-{{ $product->id }}" name="flash_sale_price" value="{{ $branchFlash['flash_sale_price'] }}" placeholder="Harga promo" class="w-24 rounded-lg border border-slate-300 px-2 py-1.5 tabular-nums">
+                                            <input type="checkbox" form="stock-form-{{ $product->id }}" name="is_flash_sale" value="1" @checked($branchFlash['is_flash_sale']) aria-label="Aktifkan tebus sore" class="w-4 h-4 accent-[#a61d24] cursor-pointer">
+                                            <input type="number" form="stock-form-{{ $product->id }}" name="flash_sale_price" value="{{ $branchFlash['flash_sale_price'] }}" placeholder="Promo" class="oms-input w-20 h-8 px-2 text-[12px] tabular-nums">
                                         </div>
                                     </td>
-                                    <td class="py-3 px-3">
+                                    <td>
                                         <div class="flex items-center gap-1.5">
-                                            <input type="number" form="stock-form-{{ $product->id }}" name="stock" value="{{ $stock }}" min="0" class="w-20 rounded-lg border {{ $isSoldHere && $stock <= 10 ? 'border-rose-400 bg-rose-50 text-rose-900' : 'border-slate-300' }} px-2 py-1.5 font-extrabold tabular-nums">
-                                            <select form="stock-form-{{ $product->id }}" name="movement_type" class="rounded-lg border border-slate-200 bg-slate-50 px-1.5 py-1.5 text-[10px] font-semibold">
-                                                <option value="restock">Tambah Stok</option>
-                                                <option value="adjustment">Penyesuaian</option>
+                                            <input type="number" form="stock-form-{{ $product->id }}" name="stock" value="{{ $stock }}" min="0" class="oms-input w-16 h-8 px-1.5 text-[12px] font-semibold tabular-nums {{ $isSoldHere && $stock <= 10 ? 'border-[#a61d24]/50 bg-[#fef0f0] text-[#a61d24]' : '' }}">
+                                            <select form="stock-form-{{ $product->id }}" name="movement_type" aria-label="Jenis mutasi" class="oms-input h-8 px-1 text-[11px] bg-[#f8f9f7]">
+                                                <option value="restock">Restock</option>
+                                                <option value="adjustment">Opname</option>
                                             </select>
                                         </div>
                                     </td>
-                                    <td class="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
-                                        <button type="submit" form="stock-form-{{ $product->id }}" class="px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer">
-                                            Simpan
-                                        </button>
-                                        <button type="button" @click='openEdit(@json($editPayload))' class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-bold text-slate-700 cursor-pointer">
-                                            Edit / Varian
-                                        </button>
-                                        <form action="{{ route('admin.inventory.products.destroy', $product) }}" method="POST" class="inline" onsubmit="return confirm('Hapus produk {{ addslashes($product->name) }} dari SEMUA cabang?');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 font-bold text-rose-700 cursor-pointer">
-                                                Hapus
-                                            </button>
-                                        </form>
+                                    <td class="text-right pr-4 whitespace-nowrap">
+                                        <div class="inline-flex items-center gap-1.5">
+                                            <button type="submit" form="stock-form-{{ $product->id }}" class="oms-btn-primary h-8 px-2.5 text-[12px]">Simpan</button>
+                                            <button type="button" @click='openEdit(@json($editPayload))' class="oms-btn-secondary h-8 px-2.5 text-[12px]">Edit</button>
+                                            @if($canDeleteMaster)
+                                                <form action="{{ route('admin.inventory.products.destroy', $product) }}" method="POST" class="inline" onsubmit="return confirm('Hapus produk {{ addslashes($product->name) }} dari SEMUA cabang?');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="h-8 px-2 rounded-lg border border-[#a61d24]/25 bg-[#fef0f0] hover:bg-[#fde2e2] text-[#a61d24] text-[12px] font-semibold cursor-pointer" title="Hapus produk">
+                                                        <x-lucide-trash-2 class="w-3.5 h-3.5" />
+                                                    </button>
+                                                </form>
+                                            @endif
+                                        </div>
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="py-10 text-center text-slate-500">
-                                        Tidak ada produk yang cocok dengan filter saat ini.
+                                    <td colspan="7">
+                                        <x-admin.empty-state icon="lucide-boxes" title="Tidak ada produk ditemukan" description="Coba ubah cabang, kategori, atau reset pencarian Anda." />
                                     </td>
                                 </tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
-                <div class="p-4 border-t border-slate-200">{{ $products->links() }}</div>
+                <div class="px-4 py-3 border-t border-black/8 bg-[#f8f9f7] flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#58605b] tabular-nums">
+                    <span>Menampilkan <strong class="text-[#141816]">{{ $products->count() }}</strong> dari <strong class="text-[#141816]">{{ $products->total() }}</strong> produk katalog</span>
+                    <div>{{ $products->links() }}</div>
+                </div>
             </div>
         @endif
 
         {{-- Bulk Branch Assignment Modal --}}
-        <div x-show="bulkBranchModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-            <div @click.outside="bulkBranchModal = false" class="bg-white rounded-2xl max-w-xl w-full p-6 max-h-[90vh] overflow-y-auto shadow-xl space-y-4 text-xs">
-                <div class="flex items-center justify-between">
+        <div x-show="bulkBranchModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/35 backdrop-blur-[1px] p-4">
+            <div @click.outside="bulkBranchModal = false" class="bg-white rounded-2xl border border-black/10 max-w-xl w-full p-5 max-h-[90vh] overflow-y-auto shadow-2xl space-y-4 text-[13px]">
+                <div class="flex items-start justify-between">
                     <div>
-                        <h3 class="text-base font-extrabold text-slate-900">Atur Cabang Massal</h3>
-                        <p class="text-[11px] text-slate-500 mt-0.5">Terapkan ke <strong x-text="selectedIds.length"></strong> produk yang dipilih.</p>
+                        <h3 class="oms-title text-[16px]">Atur Cabang Massal</h3>
+                        <p class="text-[12px] text-[#58605b] mt-0.5">Terapkan ke <strong x-text="selectedIds.length"></strong> produk yang dipilih.</p>
                     </div>
-                    <button type="button" @click="bulkBranchModal = false" class="text-slate-400 hover:text-slate-700 text-xl cursor-pointer">&times;</button>
+                    <button type="button" @click="bulkBranchModal = false" aria-label="Tutup" class="p-1 text-[#6c7570] hover:text-[#141816] cursor-pointer"><x-lucide-x class="w-4 h-4" /></button>
                 </div>
 
                 <form action="{{ route('admin.inventory.products.bulk_branches') }}" method="POST" class="space-y-4">
@@ -639,67 +596,52 @@
                     </template>
 
                     <div class="grid grid-cols-2 gap-2">
-                        <label
-                            :class="bulkBranchAction === 'assign' ? 'border-emerald-600 bg-emerald-50 text-emerald-950' : 'border-slate-200 bg-white text-slate-700'"
-                            class="flex items-center gap-2 rounded-xl border p-3 font-bold cursor-pointer"
-                        >
-                            <input type="radio" name="action" value="assign" x-model="bulkBranchAction" class="accent-emerald-700">
+                        <label :class="bulkBranchAction === 'assign' ? 'border-[#135031] bg-[#ebf4ef] text-[#135031]' : 'border-black/10 bg-white text-[#424b46]'" class="flex items-center gap-2 rounded-xl border p-3 font-semibold cursor-pointer">
+                            <input type="radio" name="action" value="assign" x-model="bulkBranchAction" class="accent-[#135031]">
                             <span>Masukkan ke Cabang</span>
                         </label>
-                        <label
-                            :class="bulkBranchAction === 'remove' ? 'border-rose-600 bg-rose-50 text-rose-950' : 'border-slate-200 bg-white text-slate-700'"
-                            class="flex items-center gap-2 rounded-xl border p-3 font-bold cursor-pointer"
-                        >
-                            <input type="radio" name="action" value="remove" x-model="bulkBranchAction" class="accent-rose-600">
+                        <label :class="bulkBranchAction === 'remove' ? 'border-[#a61d24] bg-[#fef0f0] text-[#a61d24]' : 'border-black/10 bg-white text-[#424b46]'" class="flex items-center gap-2 rounded-xl border p-3 font-semibold cursor-pointer">
+                            <input type="radio" name="action" value="remove" x-model="bulkBranchAction" class="accent-[#a61d24]">
                             <span>Tarik dari Cabang</span>
                         </label>
                     </div>
 
-                    <div x-show="bulkBranchAction === 'assign'" class="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                        <label class="block font-bold text-slate-800 mb-1">Stok Awal (untuk produk yang belum ada di cabang)</label>
-                        <input type="number" name="initial_stock" x-model.number="bulkInitialStock" min="0" max="99999" class="w-36 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-bold tabular-nums">
-                        <p class="text-[11px] text-slate-500 mt-1">Produk yang sudah aktif di cabang tersebut tidak akan ditimpa stoknya.</p>
+                    <div x-show="bulkBranchAction === 'assign'" class="rounded-xl border border-black/8 bg-[#f8f9f7] p-3">
+                        <label class="block text-[12px] font-semibold text-[#141816] mb-1">Stok Awal (untuk cabang baru)</label>
+                        <input type="number" name="initial_stock" x-model.number="bulkInitialStock" min="0" max="99999" class="oms-input w-36 h-9 px-3 font-semibold tabular-nums">
+                        <p class="text-[11.5px] text-[#58605b] mt-1">Produk yang sudah aktif di cabang tersebut tidak ditimpa stoknya.</p>
                     </div>
 
                     <div class="space-y-2">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-bold text-slate-900">Pilih Cabang (<span x-text="bulkStoreIds.length"></span> dipilih)</span>
-                            <div class="flex items-center gap-2">
-                                <button type="button" @click="selectAllBulkBranches(true)" class="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer">Pilih Semua</button>
-                                <span class="text-slate-300">|</span>
-                                <button type="button" @click="selectAllBulkBranches(false)" class="text-[11px] font-bold text-slate-500 hover:underline cursor-pointer">Kosongkan</button>
+                            <span class="font-semibold text-[#141816]">Pilih Cabang (<span x-text="bulkStoreIds.length"></span> dipilih)</span>
+                            <div class="flex items-center gap-2 text-[12px]">
+                                <button type="button" @click="selectAllBulkBranches(true)" class="font-semibold text-[#135031] hover:underline cursor-pointer">Pilih Semua</button>
+                                <span class="text-black/20">|</span>
+                                <button type="button" @click="selectAllBulkBranches(false)" class="font-medium text-[#58605b] hover:underline cursor-pointer">Kosongkan</button>
                             </div>
                         </div>
-                        <input type="search" x-model="bulkBranchSearch" placeholder="Cari nama cabang atau kota..." class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                        <input type="search" x-model="bulkBranchSearch" placeholder="Cari cabang atau kota…" class="oms-input w-full h-9 px-3">
                         <div class="max-h-56 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 pr-1">
                             <template x-for="st in filteredBulkStores" :key="`bulk-st-${st.id}`">
-                                <label
-                                    :class="bulkStoreIds.includes(st.id) ? 'border-emerald-500 bg-emerald-50/70' : 'border-slate-200 bg-white'"
-                                    class="flex items-start gap-2 rounded-xl border p-2.5 cursor-pointer"
-                                >
-                                    <input
-                                        type="checkbox"
-                                        name="store_ids[]"
-                                        :value="st.id"
-                                        x-model.number="bulkStoreIds"
-                                        class="mt-0.5 accent-emerald-700"
-                                    >
+                                <label :class="bulkStoreIds.includes(st.id) ? 'border-[#135031] bg-[#ebf4ef]/60' : 'border-black/10 bg-white'" class="flex items-start gap-2 rounded-xl border p-2.5 cursor-pointer">
+                                    <input type="checkbox" name="store_ids[]" :value="st.id" x-model.number="bulkStoreIds" class="mt-0.5 accent-[#135031]">
                                     <div>
-                                        <div class="font-bold text-slate-900" x-text="st.name"></div>
-                                        <div class="text-[10px] text-slate-500" x-text="st.city"></div>
+                                        <div class="font-semibold text-[#141816]" x-text="st.name"></div>
+                                        <div class="text-[11.5px] text-[#58605b]" x-text="st.city"></div>
                                     </div>
                                 </label>
                             </template>
                         </div>
                     </div>
 
-                    <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
-                        <button type="button" @click="bulkBranchModal = false" class="px-4 h-9 rounded-xl border border-slate-300 font-bold text-slate-700 cursor-pointer">Batal</button>
+                    <div class="flex items-center justify-end gap-2 pt-3 border-t border-black/8">
+                        <button type="button" @click="bulkBranchModal = false" class="oms-btn-secondary h-9 px-3.5 text-[12.5px]">Batal</button>
                         <button
                             type="submit"
                             :disabled="bulkStoreIds.length === 0"
-                            :class="bulkBranchAction === 'assign' ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-rose-600 hover:bg-rose-700'"
-                            class="px-5 h-9 rounded-xl disabled:opacity-40 text-white font-extrabold cursor-pointer"
+                            :class="bulkBranchAction === 'assign' ? 'oms-btn-primary' : 'bg-[#a61d24] hover:bg-[#8c161c] text-white rounded-[9px] font-semibold cursor-pointer'"
+                            class="h-9 px-4 text-[12.5px] disabled:opacity-40"
                             x-text="bulkBranchAction === 'assign' ? 'Masukkan ke Cabang Terpilih' : 'Tarik dari Cabang Terpilih'"
                         ></button>
                     </div>
@@ -707,32 +649,32 @@
             </div>
         </div>
 
-        {{-- Add Product Modal (Wide, Multi-Variant & Per-Branch Stock) --}}
-        <div x-show="addModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-            <div @click.outside="addModal = false" class="bg-white rounded-2xl max-w-3xl w-full p-6 max-h-[92vh] overflow-y-auto shadow-xl">
-                <div class="flex items-center justify-between mb-4">
+        {{-- Add Product Modal --}}
+        <div x-show="addModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/35 backdrop-blur-[1px] p-4">
+            <div @click.outside="addModal = false" class="bg-white rounded-2xl border border-black/10 max-w-3xl w-full p-5 sm:p-6 max-h-[92vh] overflow-y-auto shadow-2xl">
+                <div class="flex items-start justify-between mb-4">
                     <div>
-                        <h3 class="text-base font-extrabold text-slate-900">Tambah Produk Baru</h3>
-                        <p class="text-[11px] text-slate-500">Isi informasi produk, pilihan ukuran/harga, dan pilih cabang tempat produk akan dijual.</p>
+                        <h3 class="oms-title text-[17px]">Tambah Produk Baru</h3>
+                        <p class="text-[12px] text-[#58605b] mt-0.5">Isi detail produk, varian ukuran/harga, dan tentukan cabang beserta stok awalnya.</p>
                     </div>
-                    <button type="button" @click="addModal = false" class="text-slate-400 hover:text-slate-700 text-xl cursor-pointer">&times;</button>
+                    <button type="button" @click="addModal = false" aria-label="Tutup" class="p-1 text-[#6c7570] hover:text-[#141816] cursor-pointer"><x-lucide-x class="w-4 h-4" /></button>
                 </div>
 
-                <form action="{{ route('admin.inventory.products.store') }}" method="POST" enctype="multipart/form-data" class="space-y-5 text-xs">
+                <form action="{{ route('admin.inventory.products.store') }}" method="POST" enctype="multipart/form-data" class="space-y-4 text-[13px]">
                     @csrf
                     <input type="hidden" name="branch_selection_mode" value="explicit">
 
-                    {{-- Blok 1: Informasi Dasar --}}
-                    <div class="space-y-3 rounded-2xl border border-slate-200 p-4">
-                        <div class="font-extrabold text-slate-900 text-[13px]">1. Informasi Produk</div>
+                    {{-- Block 1: Basic Info --}}
+                    <div class="space-y-3 rounded-xl border border-black/10 p-4">
+                        <div class="font-semibold text-[#141816]">1. Informasi Produk</div>
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div class="sm:col-span-2">
-                                <label class="block font-bold mb-1">Nama Produk</label>
-                                <input type="text" name="name" required placeholder="Contoh: Tomat Merah Segar" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                <label class="block text-[12px] font-semibold text-[#2d3530] mb-1">Nama Produk</label>
+                                <input type="text" name="name" required placeholder="Contoh: Tomat Merah Segar" class="oms-input w-full h-9 px-3">
                             </div>
                             <div>
-                                <label class="block font-bold mb-1">Kategori</label>
-                                <select name="category_id" required class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white">
+                                <label class="block text-[12px] font-semibold text-[#2d3530] mb-1">Kategori</label>
+                                <select name="category_id" required class="oms-input w-full h-9 px-3">
                                     @foreach($categories as $cat)
                                         <option value="{{ $cat->id }}">{{ $cat->name }}</option>
                                     @endforeach
@@ -741,14 +683,14 @@
                         </div>
 
                         <div>
-                            <label class="block font-bold mb-1">Deskripsi Produk (Opsional)</label>
-                            <textarea name="description" rows="2" placeholder="Jelaskan kesegaran, kualitas panen, atau saran penyimpanan produk..." class="w-full rounded-xl border border-slate-300 px-3 py-2"></textarea>
+                            <label class="block text-[12px] font-semibold text-[#2d3530] mb-1">Deskripsi Produk (Opsional)</label>
+                            <textarea name="description" rows="2" placeholder="Jelaskan kesegaran, kualitas panen, atau saran penyimpanan…" class="oms-input w-full p-3"></textarea>
                         </div>
 
-                        <div x-data="productPhotoManager(7)" @reset-add-photos.window="reset()" class="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="font-bold text-slate-900">Foto Produk (Geser untuk urutkan — foto pertama jadi Foto Utama)</span>
-                                <span class="text-[11px] text-slate-500 tabular-nums shrink-0" x-text="`${items.length}/${maxFiles}`"></span>
+                        <div x-data="productPhotoManager(7)" @reset-add-photos.window="reset()" class="space-y-2.5 rounded-xl border border-black/8 bg-[#f8f9f7] p-3">
+                            <div class="flex items-center justify-between gap-2 text-[12px]">
+                                <span class="font-semibold text-[#141816]">Foto Produk (Foto pertama menjadi Foto Utama)</span>
+                                <span class="text-[#58605b] tabular-nums shrink-0" x-text="`${items.length}/${maxFiles}`"></span>
                             </div>
                             <input type="hidden" name="photo_order" :value="photoOrderJson">
                             <input type="file" x-ref="photosInput" name="photos[]" multiple class="hidden">
@@ -763,257 +705,174 @@
                                         @dragleave="if (dragOverIndex === idx) dragOverIndex = null"
                                         @drop.prevent="onDrop(idx)"
                                         @dragend="onDragEnd()"
-                                        :class="[
-                                            idx === 0 ? 'border-2 border-emerald-600' : 'border border-slate-200',
-                                            dragOverIndex === idx ? 'ring-2 ring-emerald-400 scale-[1.02]' : '',
-                                            dragIndex === idx ? 'opacity-50' : ''
-                                        ]"
-                                        class="relative rounded-lg bg-white p-1.5 cursor-grab active:cursor-grabbing transition select-none"
+                                        :class="[idx === 0 ? 'border-2 border-[#135031]' : 'border border-black/10', dragOverIndex === idx ? 'ring-2 ring-[#1b6b42]' : '', dragIndex === idx ? 'opacity-50' : '']"
+                                        class="relative rounded-lg bg-white p-1.5 cursor-grab active:cursor-grabbing select-none"
                                     >
                                         <img :src="item.url" alt="" class="w-full aspect-square object-cover rounded pointer-events-none">
-                                        <span
-                                            class="absolute top-2 left-2 px-1.5 py-0.5 rounded text-[9px] font-extrabold leading-none shadow-xs"
-                                            :class="idx === 0 ? 'bg-emerald-600 text-white' : 'bg-slate-900/70 text-white'"
-                                            x-text="idx === 0 ? 'Foto Utama' : `#${idx + 1}`"
-                                        ></span>
-                                        <button
-                                            type="button"
-                                            @click.stop="removeAt(idx)"
-                                            aria-label="Hapus foto"
-                                            class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white text-xs font-extrabold flex items-center justify-center shadow cursor-pointer"
-                                        >&times;</button>
+                                        <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded text-[10px] font-semibold leading-none" :class="idx === 0 ? 'bg-[#135031] text-white' : 'bg-black/70 text-white'" x-text="idx === 0 ? 'Utama' : `#${idx + 1}`"></span>
+                                        <button type="button" @click.stop="removeAt(idx)" aria-label="Hapus foto" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#a61d24] text-white text-xs font-bold flex items-center justify-center cursor-pointer">&times;</button>
                                         <div class="mt-1 flex items-center justify-between gap-1">
-                                            <button type="button" @click="moveItem(idx, idx - 1)" :disabled="idx === 0" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-[10px] font-bold cursor-pointer">&larr;</button>
-                                            <span class="text-[9px] text-slate-400">Geser</span>
-                                            <button type="button" @click="moveItem(idx, idx + 1)" :disabled="idx === items.length - 1" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-[10px] font-bold cursor-pointer">&rarr;</button>
+                                            <button type="button" @click="moveItem(idx, idx - 1)" :disabled="idx === 0" class="px-1.5 py-0.5 rounded bg-[#eff1ee] disabled:opacity-30 text-[10px] font-semibold cursor-pointer">&larr;</button>
+                                            <button type="button" @click="moveItem(idx, idx + 1)" :disabled="idx === items.length - 1" class="px-1.5 py-0.5 rounded bg-[#eff1ee] disabled:opacity-30 text-[10px] font-semibold cursor-pointer">&rarr;</button>
                                         </div>
                                     </div>
                                 </template>
                             </div>
 
-                            <button
-                                type="button"
-                                @click="$refs.pickerInput.click()"
-                                :disabled="items.length >= maxFiles"
-                                class="w-full py-2 px-3 rounded-xl border border-dashed border-emerald-500 bg-white hover:bg-emerald-50 disabled:opacity-50 text-emerald-800 font-bold cursor-pointer transition"
-                            >
-                                + Pilih / Tambah Foto Produk (maks. 7 foto, maks. 2MB/foto)
+                            <button type="button" @click="$refs.pickerInput.click()" :disabled="items.length >= maxFiles" class="w-full h-9 rounded-lg border border-dashed border-[#135031]/50 bg-white hover:bg-[#ebf4ef] disabled:opacity-40 text-[#135031] text-[12.5px] font-semibold cursor-pointer">
+                                + Pilih Foto Produk
                             </button>
                         </div>
                     </div>
 
-                    {{-- Blok 2: Pilihan Ukuran & Harga (Multi-Varian Langsung) --}}
-                    <div class="space-y-3 rounded-2xl border border-slate-200 p-4">
+                    {{-- Block 2: Variants --}}
+                    <div class="space-y-3 rounded-xl border border-black/10 p-4">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div>
-                                <div class="font-extrabold text-slate-900 text-[13px]">2. Pilihan Ukuran &amp; Harga</div>
-                                <p class="text-[11px] text-slate-500">Tambahkan satu atau beberapa ukuran sekaligus (mis. 500 gram, 1 kg, 2 kg). Pilih satu sebagai ukuran utama.</p>
+                                <div class="font-semibold text-[#141816]">2. Pilihan Ukuran &amp; Harga</div>
+                                <p class="text-[12px] text-[#58605b]">Tambahkan satu atau beberapa kemasan sekaligus dan pilih ukuran utama.</p>
                             </div>
-                            <button
-                                type="button"
-                                @click="addVariantRow()"
-                                class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-black text-white font-bold cursor-pointer"
-                            >
-                                + Tambah Ukuran
-                            </button>
+                            <button type="button" @click="addVariantRow()" class="oms-btn-secondary h-8 px-3 text-[12px]">+ Tambah Ukuran</button>
                         </div>
 
                         <div class="space-y-2">
                             <template x-for="(variant, idx) in addVariants" :key="variant.uid">
-                                <div class="grid grid-cols-12 gap-2 items-end rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
+                                <div class="grid grid-cols-12 gap-2 items-end rounded-xl border border-black/8 bg-[#f8f9f7] p-2.5">
                                     <div class="col-span-3 sm:col-span-2">
-                                        <label class="block text-[10px] font-bold text-slate-600 mb-1">Jumlah</label>
-                                        <input
-                                            type="number"
-                                            :name="`variants[${idx}][unit_value]`"
-                                            x-model="variant.unit_value"
-                                            step="0.01"
-                                            min="0.01"
-                                            required
-                                            class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 tabular-nums"
-                                        >
+                                        <label class="block text-[11px] font-semibold text-[#58605b] mb-1">Jumlah</label>
+                                        <input type="number" :name="`variants[${idx}][unit_value]`" x-model="variant.unit_value" step="0.01" min="0.01" required class="oms-input w-full h-8 px-2 text-[12.5px] tabular-nums">
                                     </div>
                                     <div class="col-span-4 sm:col-span-2">
-                                        <label class="block text-[10px] font-bold text-slate-600 mb-1">Satuan</label>
-                                        <select
-                                            :name="`variants[${idx}][unit_type]`"
-                                            x-model="variant.unit_type"
-                                            required
-                                            class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5"
-                                        >
+                                        <label class="block text-[11px] font-semibold text-[#58605b] mb-1">Satuan</label>
+                                        <select :name="`variants[${idx}][unit_type]`" x-model="variant.unit_type" required class="oms-input w-full h-8 px-2 text-[12.5px]">
                                             @foreach($unitTypes as $ut)
                                                 <option value="{{ $ut }}">{{ $ut }}</option>
                                             @endforeach
                                         </select>
                                     </div>
                                     <div class="col-span-5 sm:col-span-3">
-                                        <label class="block text-[10px] font-bold text-slate-600 mb-1">Harga Eceran (Rp)</label>
-                                        <input
-                                            type="number"
-                                            :name="`variants[${idx}][price]`"
-                                            x-model="variant.price"
-                                            min="500"
-                                            required
-                                            placeholder="15000"
-                                            class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-bold tabular-nums"
-                                        >
+                                        <label class="block text-[11px] font-semibold text-[#58605b] mb-1">Harga Eceran (Rp)</label>
+                                        <input type="number" :name="`variants[${idx}][price]`" x-model="variant.price" min="500" required placeholder="15000" class="oms-input w-full h-8 px-2.5 text-[12.5px] font-semibold tabular-nums">
                                     </div>
                                     <div class="col-span-7 sm:col-span-3">
-                                        <label class="block text-[10px] font-bold text-slate-600 mb-1">Nama Tampilan (Opsional)</label>
-                                        <input
-                                            type="text"
-                                            :name="`variants[${idx}][label]`"
-                                            x-model="variant.label"
-                                            :placeholder="`Otomatis: ${formatAutoLabel(variant.unit_value, variant.unit_type)}`"
-                                            class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5"
-                                        >
+                                        <label class="block text-[11px] font-semibold text-[#58605b] mb-1">Label (Opsional)</label>
+                                        <input type="text" :name="`variants[${idx}][label]`" x-model="variant.label" :placeholder="`Otomatis: ${formatAutoLabel(variant.unit_value, variant.unit_type)}`" class="oms-input w-full h-8 px-2.5 text-[12.5px]">
                                     </div>
-                                    <div class="col-span-5 sm:col-span-2 flex items-center justify-between gap-1 pb-1">
-                                        <label class="inline-flex items-center gap-1 font-bold text-emerald-800 cursor-pointer">
-                                            <input type="radio" name="default_variant_index" :value="idx" x-model.number="defaultVariantIndex" class="accent-emerald-700">
+                                    <div class="col-span-5 sm:col-span-2 flex items-center justify-between gap-1 pb-1 text-[12px]">
+                                        <label class="inline-flex items-center gap-1 font-semibold text-[#135031] cursor-pointer">
+                                            <input type="radio" name="default_variant_index" :value="idx" x-model.number="defaultVariantIndex" class="accent-[#135031]">
                                             <span>Utama</span>
                                         </label>
-                                        <button
-                                            type="button"
-                                            x-show="addVariants.length > 1"
-                                            @click="removeVariantRow(idx)"
-                                            class="text-rose-600 hover:underline font-bold cursor-pointer"
-                                        >Hapus</button>
+                                        <button type="button" x-show="addVariants.length > 1" @click="removeVariantRow(idx)" class="text-[#a61d24] hover:underline font-semibold cursor-pointer">Hapus</button>
                                     </div>
                                 </div>
                             </template>
                         </div>
                     </div>
 
-                    {{-- Blok 3: Pilih Cabang & Stok Awal per Cabang --}}
-                    <div class="space-y-3 rounded-2xl border border-slate-200 p-4">
+                    {{-- Block 3: Branches & Stock --}}
+                    <div class="space-y-3 rounded-xl border border-black/10 p-4">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div>
-                                <div class="font-extrabold text-slate-900 text-[13px]">
-                                    3. Jual di Cabang Mana &amp; Stok Awal
-                                    <span class="ml-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px]" x-text="`${enabledAddBranchCount} cabang dipilih`"></span>
+                                <div class="font-semibold text-[#141816]">
+                                    3. Cabang Penjualan &amp; Stok Awal
+                                    <span class="ml-1.5 px-2 py-0.5 rounded-md bg-[#ebf4ef] text-[#135031] text-[11px]" x-text="`${enabledAddBranchCount} cabang`"></span>
                                 </div>
-                                <p class="text-[11px] text-slate-500">Hanya cabang yang dicentang yang akan menjual produk ini. Stok awal bisa diisi berbeda per cabang.</p>
+                                <p class="text-[12px] text-[#58605b]">Hanya cabang terpilih yang menampilkan produk ini di katalog.</p>
                             </div>
-                            <div class="flex items-center gap-2">
-                                <button type="button" @click="selectAllAddBranches(true)" class="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer">Pilih Semua</button>
-                                <span class="text-slate-300">|</span>
-                                <button type="button" @click="selectAllAddBranches(false)" class="text-[11px] font-bold text-slate-500 hover:underline cursor-pointer">Kosongkan</button>
+                            <div class="flex items-center gap-2 text-[12px]">
+                                <button type="button" @click="selectAllAddBranches(true)" class="font-semibold text-[#135031] hover:underline cursor-pointer">Pilih Semua</button>
+                                <span class="text-black/20">|</span>
+                                <button type="button" @click="selectAllAddBranches(false)" class="font-medium text-[#58605b] hover:underline cursor-pointer">Kosongkan</button>
                             </div>
                         </div>
 
                         <div class="flex flex-wrap items-center gap-2">
-                            <input type="search" x-model="branchSearch" placeholder="Cari nama cabang atau kota..." class="flex-1 min-w-[180px] rounded-xl border border-slate-300 px-3 py-1.5">
-                            <div class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1">
-                                <span class="text-[11px] font-semibold text-slate-600">Samakan stok:</span>
-                                <input type="number" x-model.number="quickBranchStock" min="0" class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 font-bold tabular-nums">
-                                <button type="button" @click="applyQuickStockToEnabled()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-black text-white font-bold cursor-pointer">Terapkan</button>
+                            <input type="search" x-model="branchSearch" placeholder="Cari cabang atau kota…" class="oms-input flex-1 min-w-[180px] h-9 px-3 text-[12.5px]">
+                            <div class="inline-flex items-center gap-1.5 rounded-xl border border-black/8 bg-[#f8f9f7] px-2.5 py-1 text-[12px]">
+                                <span class="text-[#58605b]">Samakan stok:</span>
+                                <input type="number" x-model.number="quickBranchStock" min="0" class="oms-input w-16 h-7 px-2 font-semibold tabular-nums">
+                                <button type="button" @click="applyQuickStockToEnabled()" class="oms-btn-secondary h-7 px-2.5 text-[11.5px]">Terapkan</button>
                             </div>
                         </div>
 
                         <div class="max-h-56 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 pr-1">
                             <template x-for="st in filteredAddStores" :key="`add-st-${st.id}`">
-                                <div
-                                    :class="addBranches[st.id].enabled ? 'border-emerald-500 bg-emerald-50/60' : 'border-slate-200 bg-white'"
-                                    class="flex items-center justify-between gap-2 rounded-xl border p-2.5"
-                                >
+                                <div :class="addBranches[st.id].enabled ? 'border-[#135031] bg-[#ebf4ef]/55' : 'border-black/10 bg-white'" class="flex items-center justify-between gap-2 rounded-xl border p-2.5">
                                     <label class="flex items-start gap-2 cursor-pointer flex-1 min-w-0">
-                                        <input
-                                            type="checkbox"
-                                            :name="`branch_stocks[${st.id}][enabled]`"
-                                            value="1"
-                                            x-model="addBranches[st.id].enabled"
-                                            class="mt-0.5 accent-emerald-700"
-                                        >
+                                        <input type="checkbox" :name="`branch_stocks[${st.id}][enabled]`" value="1" x-model="addBranches[st.id].enabled" class="mt-0.5 accent-[#135031]">
                                         <div class="min-w-0">
-                                            <div class="font-bold text-slate-900 truncate" x-text="st.name"></div>
-                                            <div class="text-[10px] text-slate-500 truncate" x-text="st.city"></div>
+                                            <div class="font-semibold text-[#141816] truncate" x-text="st.name"></div>
+                                            <div class="text-[11px] text-[#58605b] truncate" x-text="st.city"></div>
                                         </div>
                                     </label>
                                     <div class="flex items-center gap-1 shrink-0" x-show="addBranches[st.id].enabled">
-                                        <span class="text-[10px] text-slate-500">Stok</span>
-                                        <input
-                                            type="number"
-                                            :name="`branch_stocks[${st.id}][stock]`"
-                                            x-model.number="addBranches[st.id].stock"
-                                            min="0"
-                                            max="99999"
-                                            class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 font-bold tabular-nums text-right"
-                                        >
+                                        <span class="text-[11px] text-[#58605b]">Stok</span>
+                                        <input type="number" :name="`branch_stocks[${st.id}][stock]`" x-model.number="addBranches[st.id].stock" min="0" max="99999" class="oms-input w-16 h-7 px-2 font-semibold tabular-nums text-right">
                                     </div>
                                 </div>
                             </template>
                         </div>
                     </div>
 
-                    {{-- Blok 4: Pengaturan Tambahan (Opsional, Bisa Dilipat) --}}
-                    <div class="rounded-2xl border border-slate-200 overflow-hidden">
-                        <button
-                            type="button"
-                            @click="showAddAdvanced = !showAddAdvanced"
-                            class="w-full flex items-center justify-between px-4 py-3 bg-slate-50 hover:bg-slate-100 text-left font-bold text-slate-700 cursor-pointer"
-                        >
-                            <span>4. Pengaturan Tambahan (Harga Grosir, Asal Kebun, Merek) — Opsional</span>
-                            <span class="text-[11px] text-slate-500" x-text="showAddAdvanced ? 'Sembunyikan' : 'Tampilkan'"></span>
+                    {{-- Block 4: Advanced --}}
+                    <div class="rounded-xl border border-black/10 overflow-hidden">
+                        <button type="button" @click="showAddAdvanced = !showAddAdvanced" class="w-full flex items-center justify-between px-4 py-2.5 bg-[#f8f9f7] hover:bg-[#eff1ee] text-left font-semibold text-[#2d3530] text-[12.5px] cursor-pointer">
+                            <span>4. Pengaturan Tambahan (Harga Grosir B2B, Asal Kebun, Merek)</span>
+                            <span class="text-[11.5px] text-[#58605b]" x-text="showAddAdvanced ? 'Sembunyikan' : 'Tampilkan'"></span>
                         </button>
-                        <div x-show="showAddAdvanced" class="p-4 space-y-3 border-t border-slate-200">
+                        <div x-show="showAddAdvanced" class="p-4 space-y-3 border-t border-black/8">
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 <div>
-                                    <label class="block font-bold mb-1">Minimal Beli Grosir</label>
-                                    <input type="number" name="b2b_min_qty" value="5" min="1" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                    <label class="block text-[12px] font-semibold mb-1">Minimal Beli Grosir</label>
+                                    <input type="number" name="b2b_min_qty" value="5" min="1" class="oms-input w-full h-9 px-3 tabular-nums">
                                 </div>
                                 <div>
-                                    <label class="block font-bold mb-1">Harga Grosir (Opsional)</label>
-                                    <input type="number" name="b2b_price" min="500" placeholder="Kosongkan untuk diskon otomatis" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                    <label class="block text-[12px] font-semibold mb-1">Harga Grosir (Opsional)</label>
+                                    <input type="number" name="b2b_price" min="500" placeholder="Diskon otomatis" class="oms-input w-full h-9 px-3 tabular-nums">
                                 </div>
                                 <div>
-                                    <label class="block font-bold mb-1">Asal Kebun / Produsen</label>
-                                    <input type="text" name="origin" placeholder="Contoh: Kebun Pelaihari" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                    <label class="block text-[12px] font-semibold mb-1">Asal Kebun / Produsen</label>
+                                    <input type="text" name="origin" placeholder="Contoh: Kebun Pelaihari" class="oms-input w-full h-9 px-3">
                                 </div>
                             </div>
-                            <label class="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
-                                <input type="checkbox" name="is_private_label" value="1" class="accent-emerald-700">
+                            <label class="inline-flex items-center gap-2 font-medium text-[#2d3530] cursor-pointer">
+                                <input type="checkbox" name="is_private_label" value="1" class="accent-[#135031]">
                                 <span>Produk Merek TaniKita</span>
                             </label>
                         </div>
                     </div>
 
-                    <div class="flex items-center justify-end gap-2">
-                        <button type="button" @click="addModal = false" class="px-4 h-10 rounded-xl border border-slate-300 font-bold text-slate-700 cursor-pointer">Batal</button>
-                        <button
-                            type="submit"
-                            :disabled="enabledAddBranchCount === 0"
-                            class="px-6 h-10 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 text-white font-extrabold cursor-pointer"
-                        >
-                            Simpan Produk
-                        </button>
+                    <div class="flex items-center justify-end gap-2 pt-2">
+                        <button type="button" @click="addModal = false" class="oms-btn-secondary h-9 px-4 text-[12.5px]">Batal</button>
+                        <button type="submit" :disabled="enabledAddBranchCount === 0" class="oms-btn-primary h-9 px-5 text-[12.5px] disabled:opacity-40">Simpan Produk</button>
                     </div>
                 </form>
             </div>
         </div>
 
         {{-- Edit Product & Variants Modal --}}
-        <div x-show="editModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-            <div @click.outside="editModal = false" class="bg-white rounded-2xl max-w-3xl w-full p-6 max-h-[92vh] overflow-y-auto shadow-xl space-y-5">
-                <div class="flex items-center justify-between">
+        <div x-show="editModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/35 backdrop-blur-[1px] p-4">
+            <div @click.outside="editModal = false" class="bg-white rounded-2xl border border-black/10 max-w-3xl w-full p-5 sm:p-6 max-h-[92vh] overflow-y-auto shadow-2xl space-y-5">
+                <div class="flex items-start justify-between">
                     <div>
-                        <h3 class="text-base font-extrabold text-slate-900">Edit Produk &amp; Pilihan Ukuran</h3>
-                        <p class="text-[11px] text-slate-500">Perubahan di sini memperbarui data utama produk dan harga standar pusat.</p>
+                        <h3 class="oms-title text-[17px]">Edit Produk &amp; Pilihan Ukuran</h3>
+                        <p class="text-[12px] text-[#58605b] mt-0.5">Perubahan di sini memperbarui data master produk dan harga standar pusat.</p>
                     </div>
-                    <button type="button" @click="editModal = false" class="text-slate-400 hover:text-slate-700 text-xl cursor-pointer">&times;</button>
+                    <button type="button" @click="editModal = false" aria-label="Tutup" class="p-1 text-[#6c7570] hover:text-[#141816] cursor-pointer"><x-lucide-x class="w-4 h-4" /></button>
                 </div>
 
-                <form :action="`/admin/inventory/products/${editing.id}`" method="POST" enctype="multipart/form-data" class="space-y-4 text-xs">
+                <form :action="`/admin/inventory/products/${editing.id}`" method="POST" enctype="multipart/form-data" class="space-y-4 text-[13px]">
                     @csrf
                     @method('PATCH')
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div class="sm:col-span-2">
-                            <label class="block font-bold mb-1">Nama Produk</label>
-                            <input type="text" name="name" x-model="editing.name" required class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                            <label class="block text-[12px] font-semibold mb-1">Nama Produk</label>
+                            <input type="text" name="name" x-model="editing.name" required class="oms-input w-full h-9 px-3">
                         </div>
                         <div>
-                            <label class="block font-bold mb-1">Kategori</label>
-                            <select name="category_id" x-model="editing.category_id" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white">
+                            <label class="block text-[12px] font-semibold mb-1">Kategori</label>
+                            <select name="category_id" x-model="editing.category_id" class="oms-input w-full h-9 px-3">
                                 @foreach($categories as $cat)
                                     <option value="{{ $cat->id }}">{{ $cat->name }}</option>
                                 @endforeach
@@ -1023,46 +882,38 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block font-bold mb-1">Ukuran Utama (Tampil Pertama di Katalog)</label>
+                            <label class="block text-[12px] font-semibold mb-1">Ukuran Utama</label>
                             <template x-if="editing.variants && editing.variants.length > 0">
-                                <div>
-                                    <select
-                                        name="default_variant_id"
-                                        x-model="editing.default_variant_id"
-                                        @change="const v = editing.variants.find(item => String(item.id) === String(editing.default_variant_id)); if (v) { editing.unit = v.label; editing.price = v.price; }"
-                                        class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white"
-                                    >
-                                        <template x-for="v in editing.variants" :key="v.id">
-                                            <option
-                                                :value="v.id"
-                                                :selected="String(v.id) === String(editing.default_variant_id)"
-                                                x-text="`${v.label} — Rp ${new Intl.NumberFormat('id-ID').format(v.price)}`"
-                                            ></option>
-                                        </template>
-                                    </select>
-                                    <p class="text-[10px] text-slate-500 mt-1">Ukuran mengikuti daftar pilihan ukuran di bagian bawah.</p>
-                                </div>
+                                <select
+                                    name="default_variant_id"
+                                    x-model="editing.default_variant_id"
+                                    @change="const v = editing.variants.find(item => String(item.id) === String(editing.default_variant_id)); if (v) { editing.unit = v.label; editing.price = v.price; }"
+                                    class="oms-input w-full h-9 px-3"
+                                >
+                                    <template x-for="v in editing.variants" :key="v.id">
+                                        <option :value="v.id" :selected="String(v.id) === String(editing.default_variant_id)" x-text="`${v.label} — Rp ${new Intl.NumberFormat('id-ID').format(v.price)}`"></option>
+                                    </template>
+                                </select>
                             </template>
                             <template x-if="!editing.variants || editing.variants.length === 0">
-                                <input type="text" name="unit" x-model="editing.unit" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-slate-600">
+                                <input type="text" name="unit" x-model="editing.unit" readonly class="oms-input w-full h-9 px-3 bg-[#f8f9f7] text-[#58605b]">
                             </template>
                         </div>
                         <div>
-                            <label class="block font-bold mb-1">Harga Standar Pusat (Rp)</label>
-                            <input type="number" name="price" x-model="editing.price" required min="500" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold tabular-nums">
-                            <p class="text-[10px] text-slate-500 mt-1">Dipakai oleh semua cabang yang tidak memiliki harga khusus.</p>
+                            <label class="block text-[12px] font-semibold mb-1">Harga Standar Pusat (Rp)</label>
+                            <input type="number" name="price" x-model="editing.price" required min="500" class="oms-input w-full h-9 px-3 font-semibold tabular-nums">
                         </div>
                     </div>
 
                     <div>
-                        <label class="block font-bold mb-1">Deskripsi Produk</label>
-                        <textarea name="description" x-model="editing.description" rows="3" placeholder="Jelaskan kualitas panen, kesegaran, dan saran penyimpanan produk..." class="w-full rounded-xl border border-slate-300 px-3 py-2"></textarea>
+                        <label class="block text-[12px] font-semibold mb-1">Deskripsi Produk</label>
+                        <textarea name="description" x-model="editing.description" rows="2" class="oms-input w-full p-3"></textarea>
                     </div>
 
-                    <div x-data="productPhotoManager(7)" @load-edit-photos.window="loadExisting($event.detail)" class="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="font-bold text-slate-900">Foto Produk (Geser untuk urutkan — foto pertama jadi Foto Utama)</span>
-                            <span class="text-[11px] text-slate-500 tabular-nums shrink-0" x-text="`${items.length}/${maxFiles}`"></span>
+                    <div x-data="productPhotoManager(7)" @load-edit-photos.window="loadExisting($event.detail)" class="space-y-2.5 rounded-xl border border-black/8 bg-[#f8f9f7] p-3">
+                        <div class="flex items-center justify-between gap-2 text-[12px]">
+                            <span class="font-semibold text-[#141816]">Foto Produk (Geser untuk urutkan)</span>
+                            <span class="text-[#58605b] tabular-nums shrink-0" x-text="`${items.length}/${maxFiles}`"></span>
                         </div>
                         <input type="hidden" name="photo_order" :value="photoOrderJson">
                         <input type="file" x-ref="photosInput" name="photos[]" multiple class="hidden">
@@ -1077,126 +928,100 @@
                                     @dragleave="if (dragOverIndex === idx) dragOverIndex = null"
                                     @drop.prevent="onDrop(idx)"
                                     @dragend="onDragEnd()"
-                                    :class="[
-                                        idx === 0 ? 'border-2 border-emerald-600' : 'border border-slate-200',
-                                        dragOverIndex === idx ? 'ring-2 ring-emerald-400 scale-[1.02]' : '',
-                                        dragIndex === idx ? 'opacity-50' : ''
-                                    ]"
-                                    class="relative rounded-lg bg-white p-1.5 cursor-grab active:cursor-grabbing transition select-none"
+                                    :class="[idx === 0 ? 'border-2 border-[#135031]' : 'border border-black/10', dragOverIndex === idx ? 'ring-2 ring-[#1b6b42]' : '', dragIndex === idx ? 'opacity-50' : '']"
+                                    class="relative rounded-lg bg-white p-1.5 cursor-grab active:cursor-grabbing select-none"
                                 >
                                     <img :src="item.url" alt="" class="w-full aspect-square object-cover rounded pointer-events-none">
-                                    <span
-                                        class="absolute top-2 left-2 px-1.5 py-0.5 rounded text-[9px] font-extrabold leading-none shadow-xs"
-                                        :class="idx === 0 ? 'bg-emerald-600 text-white' : 'bg-slate-900/70 text-white'"
-                                        x-text="idx === 0 ? 'Foto Utama' : `#${idx + 1}`"
-                                    ></span>
-                                    <button
-                                        type="button"
-                                        @click.stop="removeAt(idx)"
-                                        aria-label="Hapus foto"
-                                        class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white text-xs font-extrabold flex items-center justify-center shadow cursor-pointer"
-                                    >&times;</button>
+                                    <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded text-[10px] font-semibold leading-none" :class="idx === 0 ? 'bg-[#135031] text-white' : 'bg-black/70 text-white'" x-text="idx === 0 ? 'Utama' : `#${idx + 1}`"></span>
+                                    <button type="button" @click.stop="removeAt(idx)" aria-label="Hapus foto" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#a61d24] text-white text-xs font-bold flex items-center justify-center cursor-pointer">&times;</button>
                                     <div class="mt-1 flex items-center justify-between gap-1">
-                                        <button type="button" @click="moveItem(idx, idx - 1)" :disabled="idx === 0" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-[10px] font-bold cursor-pointer">&larr;</button>
-                                        <span class="text-[9px] text-slate-400">Geser</span>
-                                        <button type="button" @click="moveItem(idx, idx + 1)" :disabled="idx === items.length - 1" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-[10px] font-bold cursor-pointer">&rarr;</button>
+                                        <button type="button" @click="moveItem(idx, idx - 1)" :disabled="idx === 0" class="px-1.5 py-0.5 rounded bg-[#eff1ee] disabled:opacity-30 text-[10px] font-semibold cursor-pointer">&larr;</button>
+                                        <button type="button" @click="moveItem(idx, idx + 1)" :disabled="idx === items.length - 1" class="px-1.5 py-0.5 rounded bg-[#eff1ee] disabled:opacity-30 text-[10px] font-semibold cursor-pointer">&rarr;</button>
                                     </div>
                                 </div>
                             </template>
                         </div>
 
-                        <button
-                            type="button"
-                            @click="$refs.pickerInput.click()"
-                            :disabled="items.length >= maxFiles"
-                            class="w-full py-2 px-3 rounded-xl border border-dashed border-emerald-500 bg-white hover:bg-emerald-50 disabled:opacity-50 text-emerald-800 font-bold cursor-pointer transition"
-                        >
+                        <button type="button" @click="$refs.pickerInput.click()" :disabled="items.length >= maxFiles" class="w-full h-9 rounded-lg border border-dashed border-[#135031]/50 bg-white hover:bg-[#ebf4ef] disabled:opacity-40 text-[#135031] text-[12.5px] font-semibold cursor-pointer">
                             + Tambah Foto Baru
                         </button>
                     </div>
 
-                    {{-- Pengaturan Tambahan di Edit --}}
-                    <div class="rounded-xl border border-slate-200 overflow-hidden">
-                        <button
-                            type="button"
-                            @click="showEditAdvanced = !showEditAdvanced"
-                            class="w-full flex items-center justify-between px-3.5 py-2.5 bg-slate-50 hover:bg-slate-100 text-left font-bold text-slate-700 cursor-pointer"
-                        >
-                            <span>Pengaturan Tambahan (Harga Grosir, Asal Kebun, Status)</span>
-                            <span class="text-[11px] text-slate-500" x-text="showEditAdvanced ? 'Sembunyikan' : 'Tampilkan'"></span>
+                    <div class="rounded-xl border border-black/10 overflow-hidden">
+                        <button type="button" @click="showEditAdvanced = !showEditAdvanced" class="w-full flex items-center justify-between px-3.5 py-2.5 bg-[#f8f9f7] hover:bg-[#eff1ee] text-left font-semibold text-[#2d3530] text-[12.5px] cursor-pointer">
+                            <span>Pengaturan Tambahan (Harga Grosir, Asal Kebun)</span>
+                            <span class="text-[11.5px] text-[#58605b]" x-text="showEditAdvanced ? 'Sembunyikan' : 'Tampilkan'"></span>
                         </button>
-                        <div x-show="showEditAdvanced" class="p-3.5 space-y-3 border-t border-slate-200">
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                <div>
-                                    <label class="block font-bold mb-1">Minimal Beli Grosir</label>
-                                    <input type="number" name="b2b_min_qty" x-model="editing.b2b_min_qty" min="1" class="w-full rounded-xl border border-slate-300 px-3 py-2">
-                                </div>
-                                <div>
-                                    <label class="block font-bold mb-1">Harga Grosir (Opsional)</label>
-                                    <input type="number" name="b2b_price" x-model="editing.b2b_price" min="500" placeholder="Diskon otomatis" class="w-full rounded-xl border border-slate-300 px-3 py-2">
-                                </div>
-                                <div>
-                                    <label class="block font-bold mb-1">Asal Kebun / Produsen</label>
-                                    <input type="text" name="origin" x-model="editing.origin" class="w-full rounded-xl border border-slate-300 px-3 py-2">
-                                </div>
+                        <div x-show="showEditAdvanced" class="p-3.5 grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-black/8">
+                            <div>
+                                <label class="block text-[12px] font-semibold mb-1">Minimal Beli Grosir</label>
+                                <input type="number" name="b2b_min_qty" x-model="editing.b2b_min_qty" min="1" class="oms-input w-full h-9 px-3 tabular-nums">
+                            </div>
+                            <div>
+                                <label class="block text-[12px] font-semibold mb-1">Harga Grosir</label>
+                                <input type="number" name="b2b_price" x-model="editing.b2b_price" min="500" placeholder="Diskon otomatis" class="oms-input w-full h-9 px-3 tabular-nums">
+                            </div>
+                            <div>
+                                <label class="block text-[12px] font-semibold mb-1">Asal Kebun</label>
+                                <input type="text" name="origin" x-model="editing.origin" class="oms-input w-full h-9 px-3">
                             </div>
                         </div>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-4">
-                        <label class="inline-flex items-center gap-1.5 font-semibold cursor-pointer"><input type="checkbox" name="is_active" value="1" x-model="editing.is_active" class="accent-emerald-700"> Tampilkan di Katalog</label>
-                        <label class="inline-flex items-center gap-1.5 font-semibold cursor-pointer"><input type="checkbox" name="is_private_label" value="1" x-model="editing.is_private_label" class="accent-emerald-700"> Produk Merek TaniKita</label>
+                    <div class="flex flex-wrap items-center gap-4 text-[12.5px]">
+                        <label class="inline-flex items-center gap-2 font-medium cursor-pointer"><input type="checkbox" name="is_active" value="1" x-model="editing.is_active" class="accent-[#135031]"> Tampilkan di Katalog</label>
+                        <label class="inline-flex items-center gap-2 font-medium cursor-pointer"><input type="checkbox" name="is_private_label" value="1" x-model="editing.is_private_label" class="accent-[#135031]"> Produk Merek TaniKita</label>
                     </div>
 
                     <div class="flex items-center gap-2 pt-1">
-                        <button type="submit" class="flex-1 h-10 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold cursor-pointer">Simpan Perubahan</button>
-                        <button type="submit" form="edit-delete-product-form" class="px-4 h-10 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-extrabold cursor-pointer">Hapus Produk</button>
+                        <button type="submit" class="oms-btn-primary flex-1 h-9 text-[12.5px]">Simpan Perubahan</button>
+                        @if($canDeleteMaster)
+                            <button type="submit" form="edit-delete-product-form" class="h-9 px-4 rounded-[9px] border border-[#a61d24]/25 bg-[#fef0f0] hover:bg-[#fde2e2] text-[#a61d24] text-[12.5px] font-semibold cursor-pointer">Hapus Produk</button>
+                        @endif
                     </div>
                 </form>
-                <form id="edit-delete-product-form" :action="`/admin/inventory/products/${editing.id}`" method="POST" class="hidden" onsubmit="return confirm('Hapus produk ini dari SEMUA cabang beserta semua pilihannya?');">
-                    @csrf
-                    @method('DELETE')
-                </form>
+
+                @if($canDeleteMaster)
+                    <form id="edit-delete-product-form" :action="`/admin/inventory/products/${editing.id}`" method="POST" class="hidden" onsubmit="return confirm('Hapus produk ini dari SEMUA cabang beserta semua pilihannya?');">
+                        @csrf
+                        @method('DELETE')
+                    </form>
+                @endif
 
                 {{-- Variant Manager --}}
-                <div class="pt-4 border-t border-slate-200 space-y-3 text-xs">
+                <div class="pt-4 border-t border-black/8 space-y-3 text-[12.5px]">
                     <div>
-                        <div class="font-extrabold text-slate-900">Daftar Pilihan Ukuran</div>
-                        <p class="text-[11px] text-slate-500">Tambah atau hapus ukuran kemasan yang tersedia untuk produk ini.</p>
+                        <div class="font-semibold text-[#141816]">Daftar Pilihan Ukuran</div>
+                        <p class="text-[12px] text-[#58605b]">Tambah atau hapus ukuran kemasan yang tersedia untuk produk ini.</p>
                     </div>
                     <div class="space-y-1.5">
                         <template x-for="v in editing.variants" :key="v.id">
-                            <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 border border-slate-200">
-                                <div>
-                                    <span class="font-bold text-slate-900" x-text="v.label"></span>
-                                    <span class="text-slate-500 ml-1" x-text="`Rp ${new Intl.NumberFormat('id-ID').format(v.price)}`"></span>
-                                    <span x-show="v.is_default" class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">Utama</span>
+                            <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-[#f8f9f7] border border-black/8">
+                                <div class="tabular-nums">
+                                    <span class="font-semibold text-[#141816]" x-text="v.label"></span>
+                                    <span class="text-[#58605b] ml-1.5" x-text="`Rp ${new Intl.NumberFormat('id-ID').format(v.price)}`"></span>
+                                    <span x-show="v.is_default" class="ml-1.5 px-1.5 py-0.5 rounded bg-[#ebf4ef] text-[#135031] text-[10.5px] font-semibold">Utama</span>
                                 </div>
                                 <form :action="`/admin/inventory/variants/${v.id}`" method="POST" onsubmit="return confirm('Hapus ukuran ini?');">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="text-rose-600 font-bold hover:underline cursor-pointer">Hapus</button>
+                                    <button type="submit" class="text-[#a61d24] font-semibold hover:underline cursor-pointer">Hapus</button>
                                 </form>
                             </div>
                         </template>
                     </div>
 
-                    <form
-                        :action="`/admin/inventory/products/${editing.id}/variants`"
-                        method="POST"
-                        x-data="{ newVal: 1, newType: 'kg' }"
-                        class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2"
-                    >
+                    <form :action="`/admin/inventory/products/${editing.id}/variants`" method="POST" x-data="{ newVal: 1, newType: 'kg' }" class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                         @csrf
-                        <input type="number" step="0.01" min="0.01" name="unit_value" x-model="newVal" required placeholder="Jumlah (mis. 500)" class="rounded-lg border border-slate-300 px-2.5 py-1.5">
-                        <select name="unit_type" x-model="newType" class="rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
+                        <input type="number" step="0.01" min="0.01" name="unit_value" x-model="newVal" required placeholder="Jumlah" class="oms-input h-8 px-2.5">
+                        <select name="unit_type" x-model="newType" class="oms-input h-8 px-2">
                             @foreach($unitTypes as $ut)
                                 <option value="{{ $ut }}">{{ $ut }}</option>
                             @endforeach
                         </select>
-                        <input type="number" name="price" required min="500" placeholder="Harga (Rp)" class="rounded-lg border border-slate-300 px-2.5 py-1.5">
-                        <input type="text" name="label" :placeholder="`Otomatis: ${formatAutoLabel(newVal, newType)}`" class="rounded-lg border border-slate-300 px-2.5 py-1.5">
-                        <button type="submit" class="col-span-2 sm:col-span-4 h-8 rounded-lg bg-slate-900 hover:bg-black text-white font-bold cursor-pointer">+ Tambah Ukuran Baru</button>
+                        <input type="number" name="price" required min="500" placeholder="Harga (Rp)" class="oms-input h-8 px-2.5 tabular-nums">
+                        <input type="text" name="label" :placeholder="`Otomatis: ${formatAutoLabel(newVal, newType)}`" class="oms-input h-8 px-2.5">
+                        <button type="submit" class="oms-btn-secondary col-span-2 sm:col-span-4 h-8 text-[12px]">+ Tambah Ukuran Baru</button>
                     </form>
                 </div>
             </div>

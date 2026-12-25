@@ -1,190 +1,479 @@
 @extends('layouts.admin')
 
-@section('title', 'Ringkasan Eksekutif — TaniKita OMS')
-@section('page_title', 'Panel Admin TaniKita')
-@section('page_subtitle', 'Ringkasan performa Retail, B2B HORECA, Langganan TaniBox, dan kesehatan stok cabang.')
+@section('title', 'Panel Admin TaniKita — Ringkasan Bisnis OMS')
+@section('page_title', 'Ringkasan Bisnis & Operasional')
+@section('page_subtitle', 'Pantau kesehatan omzet lintas kanal, kecepatan fulfillment, piutang B2B, dan stok cabang secara real-time.')
 
 @section('topbar_actions')
-    <form action="{{ route('admin.dashboard') }}" method="GET" class="hidden md:block">
-        <select name="store_id" onchange="this.form.submit()" class="h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800">
-            <option value="">Semua Cabang</option>
-            @foreach($stores as $st)
-                <option value="{{ $st->id }}" @selected($selectedStoreId === $st->id)>{{ $st->name }}</option>
+    <form action="{{ route('admin.dashboard') }}" method="GET" class="flex flex-wrap items-center gap-2 max-w-full">
+        <div class="inline-flex rounded-lg bg-[#eff1ee] p-0.5 text-[12px] font-medium">
+            @foreach([7 => '7 Hari', 14 => '14 Hari', 30 => '30 Hari'] as $days => $label)
+                <a
+                    href="{{ route('admin.dashboard', array_filter(['store_id' => $selectedStoreId, 'range' => $days])) }}"
+                    class="px-2.5 py-1 rounded-md transition whitespace-nowrap {{ $rangeDays === $days ? 'bg-white text-[#141816] font-semibold shadow-2xs' : 'text-[#58605b] hover:text-[#141816]' }}"
+                >
+                    {{ $label }}
+                </a>
             @endforeach
-        </select>
+        </div>
+
+        @if($stores->count() > 1)
+            <input type="hidden" name="range" value="{{ $rangeDays }}">
+            <select
+                name="store_id"
+                aria-label="Filter cabang"
+                onchange="this.form.submit()"
+                class="oms-input h-9 px-2.5 text-[12.5px] font-medium max-w-[180px] sm:max-w-none"
+            >
+                <option value="">Semua Cabang ({{ $stores->count() }})</option>
+                @foreach($stores as $st)
+                    <option value="{{ $st->id }}" @selected($selectedStoreId === $st->id)>{{ $st->name }}</option>
+                @endforeach
+            </select>
+        @endif
     </form>
+
     @if(auth()->user()->hasPermission('orders'))
-        <a href="{{ route('admin.orders.export') }}" class="px-3 h-9 inline-flex items-center rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800">
-            Export CSV
+        <a
+            href="{{ route('admin.orders.export', array_filter(['store_id' => $selectedStoreId])) }}"
+            class="oms-btn-secondary h-9 px-3 text-[12.5px] whitespace-nowrap"
+        >
+            <x-lucide-download class="w-3.5 h-3.5 text-[#58605b]" />
+            <span class="hidden sm:inline">Export CSV</span>
         </a>
     @endif
 @endsection
 
 @section('admin_content')
-    {{-- Executive KPI Cards --}}
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-5">
-            <div class="text-xs font-bold text-slate-500">Total GMV Lunas (All-Channel)</div>
-            <div class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">Rp {{ number_format($stats['gmv_total'], 0, ',', '.') }}</div>
-            <div class="text-[11px] text-emerald-700 font-semibold mt-1">
-                Hari ini: Rp {{ number_format($stats['revenue_today'], 0, ',', '.') }}
-            </div>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-5">
-            <div class="text-xs font-bold text-slate-500">Pesanan Perlu Disiapkan</div>
-            <div class="text-2xl font-extrabold text-amber-600 mt-1 tabular-nums">{{ $stats['orders_to_process'] }}</div>
-            <div class="text-[11px] text-slate-500 mt-1">
-                Diantar/Siap Ambil: <strong>{{ $stats['orders_in_delivery'] }}</strong> · Belum bayar: {{ $stats['orders_unpaid'] }}
-            </div>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-5">
-            <div class="text-xs font-bold text-slate-500">B2B &amp; TaniBox Aktif</div>
-            <div class="text-2xl font-extrabold text-emerald-700 mt-1 tabular-nums">{{ $stats['active_tanibox'] }} <span class="text-xs font-semibold text-slate-500">TaniBox</span></div>
-            <div class="text-[11px] text-slate-500 mt-1">
-                B2B Pending: <strong class="text-amber-700">{{ $stats['pending_b2b'] }}</strong> · RFQ Baru: <strong>{{ $stats['new_rfq'] }}</strong>
-            </div>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-5">
-            <div class="text-xs font-bold text-slate-500">Peringatan Stok Menipis (&le;10)</div>
-            <div class="text-2xl font-extrabold text-rose-600 mt-1 tabular-nums">{{ $stats['low_stock_count'] }} SKU</div>
-            <div class="text-[11px] text-slate-500 mt-1">
-                Total Produk: {{ $stats['products_count'] }} · Pelanggan: {{ $stats['customers_count'] }}
-            </div>
-        </div>
-    </div>
+    @php
+        $totalChannelMix = max(1, $stats['retail_paid'] + $stats['b2b_paid'] + $stats['tanibox_paid']);
+        $retailPct = round(($stats['retail_paid'] / $totalChannelMix) * 100, 1);
+        $b2bPct = round(($stats['b2b_paid'] / $totalChannelMix) * 100, 1);
+        $taniboxPct = round(($stats['tanibox_paid'] / $totalChannelMix) * 100, 1);
 
-    {{-- Channel Breakdown + 7-Day Revenue Chart --}}
-    <div class="grid lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5">
-            <div class="flex items-center justify-between mb-4">
-                <div>
-                    <h2 class="text-sm font-extrabold text-slate-900">Tren Omzet Lunas 7 Hari Terakhir</h2>
-                    <p class="text-[11px] text-slate-500">Berdasarkan tanggal pembayaran lunas (Retail + B2B)</p>
+        $alerts = [];
+        if ($stats['orders_to_process'] > 0 && auth()->user()->hasPermission('orders')) {
+            $alerts[] = [
+                'tone' => 'warn',
+                'icon' => 'lucide-clock',
+                'label' => "{$stats['orders_to_process']} pesanan perlu dikemas",
+                'cta' => 'Proses sekarang',
+                'href' => route('admin.orders.index', array_filter(['queue' => 'to_process', 'store_id' => $selectedStoreId])),
+            ];
+        }
+        if ($stats['b2b_overdue_count'] > 0 && auth()->user()->hasPermission('orders')) {
+            $alerts[] = [
+                'tone' => 'danger',
+                'icon' => 'lucide-alert-triangle',
+                'label' => "{$stats['b2b_overdue_count']} faktur B2B jatuh tempo (Rp ".number_format($stats['b2b_overdue_amount'], 0, ',', '.').')',
+                'cta' => 'Tinjau piutang',
+                'href' => route('admin.orders.index', array_filter(['queue' => 'overdue', 'store_id' => $selectedStoreId])),
+            ];
+        }
+        if ($stats['out_of_stock_count'] > 0 && auth()->user()->hasPermission('inventory')) {
+            $alerts[] = [
+                'tone' => 'danger',
+                'icon' => 'lucide-package-x',
+                'label' => "{$stats['out_of_stock_count']} SKU stok habis (0)",
+                'cta' => 'Restock cabang',
+                'href' => route('admin.inventory.index', array_filter(['stock_filter' => 'out', 'store_id' => $selectedStoreId])),
+            ];
+        }
+        if (($stats['pending_b2b'] + $stats['new_rfq']) > 0 && auth()->user()->hasPermission('b2b')) {
+            $alerts[] = [
+                'tone' => 'info',
+                'icon' => 'lucide-building-2',
+                'label' => "{$stats['pending_b2b']} mitra B2B pending · {$stats['new_rfq']} RFQ baru",
+                'cta' => 'Buka B2B',
+                'href' => route('admin.b2b.index'),
+            ];
+        }
+        if ($stats['tanibox_due_soon'] > 0 && auth()->user()->hasPermission('tanibox')) {
+            $alerts[] = [
+                'tone' => 'info',
+                'icon' => 'lucide-truck',
+                'label' => "{$stats['tanibox_due_soon']} kirim TaniBox dalam 48 jam",
+                'cta' => 'Jadwal kirim',
+                'href' => route('admin.tanibox.index'),
+            ];
+        }
+
+        $growthFormatted = ($stats['gmv_growth_pct'] >= 0 ? '+' : '').number_format($stats['gmv_growth_pct'], 1, ',', '.').'%';
+    @endphp
+
+    {{-- Operational Action Strip ("Butuh Tindakan Hari Ini") --}}
+    @if(! empty($alerts))
+        <section aria-label="Prioritas tindakan hari ini" class="oms-surface p-3.5 sm:p-4">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-[#d97706]"></span>
+                    <h2 class="text-[13px] font-semibold text-[#141816]">Butuh Tindakan Hari Ini</h2>
                 </div>
+                <span class="text-[11.5px] text-[#58605b] tabular-nums">{{ count($alerts) }} antrean aktif</span>
             </div>
-
-            <div class="grid grid-cols-7 gap-2 items-end h-44 pt-4">
-                @foreach($trend as $point)
+            <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-2">
+                @foreach($alerts as $al)
                     @php
-                        $pct = $maxTrend > 0 ? max(6, (int) round(($point['amount'] / $maxTrend) * 100)) : 6;
+                        $chipCls = match ($al['tone']) {
+                            'danger' => 'bg-[#fef0f0] border-[#a61d24]/15 text-[#a61d24] hover:border-[#a61d24]/35',
+                            'warn' => 'bg-[#fef7e6] border-[#924c0a]/15 text-[#924c0a] hover:border-[#924c0a]/35',
+                            default => 'bg-[#eef4fb] border-[#1e4d82]/15 text-[#1e4d82] hover:border-[#1e4d82]/35',
+                        };
                     @endphp
-                    <div class="flex flex-col items-center gap-1.5 h-full justify-end">
-                        <div class="text-[10px] font-bold text-slate-600 tabular-nums">
-                            {{ $point['amount'] > 0 ? number_format($point['amount'] / 1000, 0).'rb' : '0' }}
-                        </div>
-                        <div class="w-full max-w-[36px] rounded-t-lg {{ $point['amount'] > 0 ? 'bg-emerald-600' : 'bg-slate-200' }}" style="height: {{ $pct }}%"></div>
-                        <div class="text-[10px] font-semibold text-slate-500">{{ $point['label'] }}</div>
-                    </div>
+                    <a href="{{ $al['href'] }}" class="rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-3 transition {{ $chipCls }}">
+                        <span class="flex items-center gap-2 text-[12.5px] font-medium min-w-0">
+                            <x-dynamic-component :component="$al['icon']" class="w-4 h-4 shrink-0" />
+                            <span class="truncate">{{ $al['label'] }}</span>
+                        </span>
+                        <span class="text-[11.5px] font-semibold shrink-0 underline underline-offset-2">{{ $al['cta'] }}</span>
+                    </a>
                 @endforeach
             </div>
-        </div>
+        </section>
+    @endif
 
-        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
-            <h2 class="text-sm font-extrabold text-slate-900">Komposisi Pendapatan &amp; Cabang</h2>
-            <div class="grid grid-cols-3 gap-2 text-center">
-                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
-                    <div class="text-[10px] font-bold text-slate-500">Retail</div>
-                    <div class="text-xs font-extrabold text-slate-900 mt-0.5 tabular-nums">Rp {{ number_format($stats['retail_paid'], 0, ',', '.') }}</div>
+    {{-- Executive KPI Strip (Shareholder & Ops Value) --}}
+    <section aria-label="Indikator kinerja utama" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <x-admin.stat-card
+            label="Omzet Lunas ({{ $rangeDays }} Hari)"
+            :value="'Rp '.number_format($stats['period_gmv'], 0, ',', '.')"
+            :delta="$growthFormatted"
+            :delta-positive="$stats['gmv_growth_pct'] >= 0"
+            :subtext="'Hari ini Rp '.number_format($stats['revenue_today'], 0, ',', '.').' · Total GMV Rp '.number_format($stats['gmv_total'], 0, ',', '.')"
+            icon="lucide-trending-up"
+            tone="brand"
+            :href="auth()->user()->hasPermission('orders') ? route('admin.orders.index', array_filter(['payment_status' => 'paid', 'store_id' => $selectedStoreId])) : null"
+        />
+
+        <x-admin.stat-card
+            label="Rata-Rata Order (AOV · {{ $rangeDays }} Hari)"
+            :value="$stats['period_paid_count'] > 0 ? 'Rp '.number_format($stats['aov'], 0, ',', '.') : 'Rp 0'"
+            :subtext="'Dari '.$stats['period_paid_count'].' transaksi lunas · '.$stats['orders_today'].' order masuk hari ini'"
+            icon="lucide-receipt"
+            :href="auth()->user()->hasPermission('orders') ? route('admin.orders.index', array_filter(['store_id' => $selectedStoreId])) : null"
+        />
+
+        <x-admin.stat-card
+            label="Tingkat Penyelesaian ({{ $rangeDays }} Hari)"
+            :value="number_format($stats['fulfillment_rate'], 1, ',', '.').'%'"
+            :subtext="$stats['period_completed'].' dari '.$stats['period_non_cancelled'].' order selesai · '.$stats['orders_to_process'].' perlu disiapkan · '.$stats['orders_in_delivery'].' dalam kirim'"
+            icon="lucide-check-circle-2"
+            :tone="$stats['orders_to_process'] > 0 ? 'warn' : 'brand'"
+            :href="auth()->user()->hasPermission('orders') ? route('admin.orders.index', array_filter(['queue' => 'to_process', 'store_id' => $selectedStoreId])) : null"
+        />
+
+        <x-admin.stat-card
+            label="Kesehatan Stok & Piutang B2B"
+            :value="$stats['low_stock_count'].' SKU Kritis'"
+            :subtext="$stats['out_of_stock_count'].' habis (0) · Piutang NET Rp '.number_format($stats['b2b_outstanding'], 0, ',', '.')"
+            icon="lucide-shield-alert"
+            :tone="($stats['out_of_stock_count'] > 0 || $stats['b2b_overdue_count'] > 0) ? 'danger' : 'neutral'"
+            :href="auth()->user()->hasPermission('inventory') ? route('admin.inventory.index', array_filter(['stock_filter' => 'low', 'store_id' => $selectedStoreId])) : null"
+        />
+    </section>
+
+    {{-- Revenue Trend Chart + Channel & Branch Performance --}}
+    <div class="grid lg:grid-cols-12 gap-5 items-start">
+        {{-- Interactive SVG Trend Chart --}}
+        <section
+            class="lg:col-span-7 oms-surface p-5 flex flex-col justify-between gap-4"
+            x-data="{
+                points: @js($trend),
+                maxVal: {{ (int) $maxTrend }},
+                activeIdx: {{ count($trend) - 1 }},
+                rupiah(v) {
+                    return 'Rp ' + new Intl.NumberFormat('id-ID').format(Number(v || 0));
+                },
+                get activePoint() {
+                    return this.points[this.activeIdx] || { label: '-', amount: 0, orders: 0 };
+                }
+            }"
+        >
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h2 class="text-[14.5px] font-semibold text-[#141816]">Tren Pendapatan Harian ({{ $rangeDays }} Hari Terakhir)</h2>
+                    <p class="text-[12px] text-[#58605b] mt-0.5">Nilai pembayaran lunas Retail &amp; B2B berdasarkan tanggal pelunasan</p>
                 </div>
-                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
-                    <div class="text-[10px] font-bold text-slate-500">B2B Lunas</div>
-                    <div class="text-xs font-extrabold text-emerald-700 mt-0.5 tabular-nums">Rp {{ number_format($stats['b2b_paid'], 0, ',', '.') }}</div>
-                </div>
-                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
-                    <div class="text-[10px] font-bold text-slate-500">TaniBox</div>
-                    <div class="text-xs font-extrabold text-blue-700 mt-0.5 tabular-nums">Rp {{ number_format($stats['tanibox_paid'], 0, ',', '.') }}</div>
+                <div class="text-right tabular-nums bg-[#f6f7f5] border border-black/8 rounded-xl px-3 py-1.5">
+                    <div class="text-[11px] font-medium text-[#58605b]" x-text="activePoint.label"></div>
+                    <div class="text-[14px] font-semibold text-[#135031]" x-text="rupiah(activePoint.amount)"></div>
+                    <div class="text-[11px] text-[#58605b]" x-text="`${activePoint.orders} transaksi`"></div>
                 </div>
             </div>
 
-            @if($stats['b2b_outstanding'] > 0)
-                <div class="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 flex items-center justify-between text-xs">
-                    <span class="font-semibold text-amber-900">Piutang Faktur Tempo B2B (NET)</span>
-                    <strong class="font-extrabold text-amber-900 tabular-nums">Rp {{ number_format($stats['b2b_outstanding'], 0, ',', '.') }}</strong>
+            {{-- Crisp Vector Bar Chart with Hover & Keyboard Inspection --}}
+            <div class="relative pt-2">
+                <div class="grid items-end gap-1.5 sm:gap-2 h-48 border-b border-black/10 pb-2" style="grid-template-columns: repeat({{ count($trend) }}, minmax(0, 1fr));">
+                    @foreach($trend as $idx => $point)
+                        @php
+                            $pct = $maxTrend > 0 ? max($point['amount'] > 0 ? 8 : 3, (int) round(($point['amount'] / $maxTrend) * 100)) : 3;
+                        @endphp
+                        <button
+                            type="button"
+                            @mouseenter="activeIdx = {{ $idx }}"
+                            @focus="activeIdx = {{ $idx }}"
+                            @click="activeIdx = {{ $idx }}"
+                            aria-label="{{ $point['label'] }}: Rp {{ number_format($point['amount'], 0, ',', '.') }} ({{ $point['orders'] }} order)"
+                            class="group h-full flex flex-col items-center justify-end gap-1 focus:outline-none cursor-pointer"
+                        >
+                            <div
+                                class="w-full max-w-[34px] rounded-t-md transition-colors duration-150"
+                                :class="activeIdx === {{ $idx }} ? 'bg-[#135031]' : '{{ $point['amount'] > 0 ? 'bg-[#1b6b42]/45 group-hover:bg-[#135031]/80' : 'bg-black/8' }}'"
+                                style="height: {{ $pct }}%"
+                            ></div>
+                        </button>
+                    @endforeach
                 </div>
-            @endif
+                <div class="grid gap-1 mt-2 text-center" style="grid-template-columns: repeat({{ count($trend) }}, minmax(0, 1fr));">
+                    @foreach($trend as $idx => $point)
+                        @php
+                            $showLabel = $rangeDays <= 7 || $idx === 0 || $idx === count($trend) - 1 || $idx % ($rangeDays === 30 ? 5 : 2) === 0;
+                        @endphp
+                        <span
+                            class="text-[11px] tabular-nums truncate {{ $showLabel ? 'text-[#58605b]' : 'text-transparent select-none' }}"
+                            :class="activeIdx === {{ $idx }} ? '!text-[#141816] font-semibold' : ''"
+                        >
+                            {{ $point['short_label'] }}
+                        </span>
+                    @endforeach
+                </div>
+            </div>
 
-            <div class="divide-y divide-slate-100 text-xs">
-                @foreach($branchPerformance as $branch)
-                    <div class="py-2.5 flex items-center justify-between">
-                        <div>
-                            <div class="font-bold text-slate-900">{{ $branch->name }}</div>
-                            <div class="text-[11px] text-slate-500">{{ $branch->orders_count }} pesanan</div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-black/8 text-[12px] text-[#58605b] tabular-nums">
+                <span>Total {{ $rangeDays }} hari: <strong class="text-[#141816]">Rp {{ number_format($stats['period_gmv'], 0, ',', '.') }}</strong> ({{ $stats['period_paid_count'] }} order)</span>
+                <span>Periode sebelumnya: <strong class="text-[#141816]">Rp {{ number_format($stats['prev_period_gmv'], 0, ',', '.') }}</strong></span>
+            </div>
+        </section>
+
+        {{-- Revenue Composition & Branch Leaderboard --}}
+        <section class="lg:col-span-5 oms-surface p-5 flex flex-col justify-between gap-5">
+            <div class="space-y-3.5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-[14.5px] font-semibold text-[#141816]">Komposisi Kanal (All-Time Lunas)</h2>
+                    <span class="text-[12px] font-semibold text-[#141816] tabular-nums">Rp {{ number_format($stats['gmv_total'], 0, ',', '.') }}</span>
+                </div>
+
+                {{-- Proportional Stacked Bar --}}
+                <div class="h-2.5 w-full rounded-full bg-[#eff1ee] overflow-hidden flex" aria-label="Proporsi pendapatan per kanal">
+                    <div class="bg-[#135031] h-full" style="width: {{ $retailPct }}%" title="Retail {{ $retailPct }}%"></div>
+                    <div class="bg-[#d97706] h-full" style="width: {{ $b2bPct }}%" title="B2B {{ $b2bPct }}%"></div>
+                    <div class="bg-[#2563eb] h-full" style="width: {{ $taniboxPct }}%" title="TaniBox {{ $taniboxPct }}%"></div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5 text-[12px]">
+                    <div class="rounded-xl bg-[#f8f9f7] border border-black/6 p-2.5">
+                        <div class="flex items-center gap-1.5 text-[#58605b]">
+                            <span class="w-2 h-2 rounded-full bg-[#135031]"></span>
+                            <span>Retail</span>
                         </div>
-                        <div class="font-extrabold text-slate-900 tabular-nums">Rp {{ number_format((int) $branch->paid_revenue, 0, ',', '.') }}</div>
+                        <div class="font-semibold text-[#141816] mt-1 tabular-nums">Rp {{ number_format($stats['retail_paid'], 0, ',', '.') }}</div>
+                        <div class="text-[11px] text-[#58605b] tabular-nums">{{ $retailPct }}%</div>
                     </div>
-                @endforeach
+                    <div class="rounded-xl bg-[#f8f9f7] border border-black/6 p-2.5">
+                        <div class="flex items-center gap-1.5 text-[#58605b]">
+                            <span class="w-2 h-2 rounded-full bg-[#d97706]"></span>
+                            <span>B2B</span>
+                        </div>
+                        <div class="font-semibold text-[#141816] mt-1 tabular-nums">Rp {{ number_format($stats['b2b_paid'], 0, ',', '.') }}</div>
+                        <div class="text-[11px] text-[#58605b] tabular-nums">{{ $b2bPct }}%</div>
+                    </div>
+                    <div class="rounded-xl bg-[#f8f9f7] border border-black/6 p-2.5">
+                        <div class="flex items-center gap-1.5 text-[#58605b]">
+                            <span class="w-2 h-2 rounded-full bg-[#2563eb]"></span>
+                            <span>TaniBox</span>
+                        </div>
+                        <div class="font-semibold text-[#141816] mt-1 tabular-nums">Rp {{ number_format($stats['tanibox_paid'], 0, ',', '.') }}</div>
+                        <div class="text-[11px] text-[#58605b] tabular-nums">{{ $taniboxPct }}% · {{ $stats['active_tanibox'] }} aktif</div>
+                    </div>
+                </div>
+
+                @if($stats['b2b_outstanding'] > 0)
+                    <div class="rounded-xl {{ $stats['b2b_overdue_count'] > 0 ? 'bg-[#fef0f0] border-[#a61d24]/20 text-[#a61d24]' : 'bg-[#fef7e6] border-[#924c0a]/20 text-[#924c0a]' }} border px-3.5 py-2.5 flex items-center justify-between gap-2 text-[12.5px]">
+                        <span class="font-medium">
+                            Piutang Faktur Tempo B2B
+                            @if($stats['b2b_overdue_count'] > 0)
+                                ({{ $stats['b2b_overdue_count'] }} jatuh tempo)
+                            @endif
+                        </span>
+                        <strong class="font-semibold tabular-nums">Rp {{ number_format($stats['b2b_outstanding'], 0, ',', '.') }}</strong>
+                    </div>
+                @endif
             </div>
-        </div>
+
+            {{-- Branch Performance Ledger --}}
+            <div class="pt-3 border-t border-black/8">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[12.5px] font-semibold text-[#141816]">Performa Cabang (Top Omzet)</span>
+                    <span class="text-[11px] text-[#58605b] tabular-nums">{{ $branchPerformance->count() }} cabang</span>
+                </div>
+                <div class="divide-y divide-black/6 text-[12.5px] max-h-[210px] overflow-y-auto pr-1 tk-scroll">
+                    @foreach($branchPerformance as $branch)
+                        <div class="py-2 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="font-medium text-[#141816] truncate">{{ $branch->name }}</div>
+                                <div class="text-[11.5px] text-[#58605b] tabular-nums">
+                                    {{ $branch->orders_count }} order · {{ $branch->active_orders_count }} aktif
+                                </div>
+                            </div>
+                            <div class="font-semibold text-[#141816] tabular-nums shrink-0">
+                                Rp {{ number_format((int) $branch->paid_revenue, 0, ',', '.') }}
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </section>
     </div>
 
-    {{-- Priority Operational Queues --}}
-    <div class="grid lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 overflow-hidden">
-            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-                <h2 class="text-sm font-extrabold text-slate-900">Antrean Pesanan Aktif</h2>
+    {{-- Priority Operational Queues + Top Products --}}
+    <div class="grid lg:grid-cols-12 gap-5 items-start">
+        {{-- Active Fulfillment Queue with One-Click Action --}}
+        <section class="lg:col-span-7 oms-surface overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-black/8 flex items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-[14.5px] font-semibold text-[#141816]">Antrean Fulfillment Prioritas</h2>
+                    <p class="text-[12px] text-[#58605b]">Pesanan aktif siap diproses langsung dari ringkasan</p>
+                </div>
                 @if(auth()->user()->hasPermission('orders'))
-                    <a href="{{ route('admin.orders.index') }}" class="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline">
+                    <a href="{{ route('admin.orders.index', array_filter(['queue' => 'to_process', 'store_id' => $selectedStoreId])) }}" class="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#135031] hover:underline">
                         <span>Kelola semua</span>
                         <x-lucide-arrow-right class="w-3.5 h-3.5" />
                     </a>
                 @endif
             </div>
-            <div class="divide-y divide-slate-100 text-xs">
-                @forelse($priorityOrders as $order)
-                    <div class="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50">
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-2">
-                                <span class="font-extrabold text-slate-900">{{ $order->order_number }}</span>
-                                <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold {{ $order->isB2b() ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-700' }}">
-                                    {{ strtoupper($order->order_channel) }}
-                                </span>
-                                @if($order->pickup_code)
-                                    <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">{{ $order->pickup_code }}</span>
+
+            @if($priorityOrders->isEmpty())
+                <x-admin.empty-state
+                    icon="lucide-check-circle-2"
+                    title="Antrean fulfillment bersih"
+                    description="Seluruh pesanan yang masuk sudah diproses dan diselesaikan."
+                />
+            @else
+                <div class="divide-y divide-black/6">
+                    @foreach($priorityOrders as $order)
+                        @php
+                            $nextAction = $order->nextOperationalAction();
+                            $statusTone = match ($order->order_status) {
+                                'confirmed' => 'warn',
+                                'preparing' => 'info',
+                                'ready_for_pickup', 'out_for_delivery' => 'success',
+                                default => 'neutral',
+                            };
+                        @endphp
+                        <div class="px-5 py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 hover:bg-[#f8faf8] transition-colors">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <a href="{{ route('admin.orders.show', $order) }}" class="text-[13px] font-semibold text-[#141816] hover:text-[#135031] tabular-nums">
+                                        {{ $order->order_number }}
+                                    </a>
+                                    <x-admin.status-dot :tone="$statusTone" :label="$order->orderStatusLabel()" />
+                                    @if($order->isB2b())
+                                        <span class="px-1.5 py-0.5 rounded bg-[#fef7e6] text-[#924c0a] text-[10.5px] font-semibold">B2B</span>
+                                    @endif
+                                    @if($order->pickup_code)
+                                        <span class="px-1.5 py-0.5 rounded bg-[#ebf4ef] text-[#135031] text-[10.5px] font-mono font-semibold">{{ $order->pickup_code }}</span>
+                                    @endif
+                                </div>
+                                <div class="text-[12px] text-[#58605b] truncate mt-0.5">
+                                    {{ $order->customer_name }} · {{ $order->store?->name }} · {{ $order->items_count }} SKU · {{ $order->delivery_slot }}
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-3 shrink-0">
+                                <div class="text-right tabular-nums">
+                                    <div class="text-[13px] font-semibold text-[#141816]">Rp {{ number_format($order->total_amount, 0, ',', '.') }}</div>
+                                    <div class="text-[11px] text-[#58605b]">{{ $order->paymentStatusLabel() }}</div>
+                                </div>
+                                @if($nextAction && auth()->user()->hasPermission('orders'))
+                                    <form action="{{ route('admin.orders.status', $order) }}" method="POST">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="order_status" value="{{ $nextAction['order_status'] }}">
+                                        @if($nextAction['payment_status'])
+                                            <input type="hidden" name="payment_status" value="{{ $nextAction['payment_status'] }}">
+                                        @endif
+                                        <button type="submit" class="oms-btn-primary h-8 px-3 text-[12px] whitespace-nowrap">
+                                            {{ $nextAction['label'] }}
+                                        </button>
+                                    </form>
+                                @else
+                                    <a href="{{ route('admin.orders.show', $order) }}" class="oms-btn-secondary h-8 px-2.5 text-[12px]">Detail</a>
                                 @endif
                             </div>
-                            <div class="text-[11px] text-slate-500 truncate mt-0.5">
-                                {{ $order->customer_name }} · {{ $order->store?->name }} · {{ $order->delivery_slot }}
-                            </div>
                         </div>
-                        <div class="text-right shrink-0">
-                            <div class="font-extrabold text-slate-900 tabular-nums">Rp {{ number_format($order->total_amount, 0, ',', '.') }}</div>
-                            <a href="{{ route('admin.orders.show', $order) }}" class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline">
-                                <span>{{ $order->orderStatusLabel() }}</span>
-                                <x-lucide-arrow-right class="w-3 h-3" />
-                            </a>
-                        </div>
-                    </div>
-                @empty
-                    <div class="px-5 py-8 text-center text-slate-500">Semua pesanan aktif sudah diproses.</div>
-                @endforelse
-            </div>
-        </div>
+                    @endforeach
+                </div>
+            @endif
+        </section>
 
-        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 overflow-hidden">
-            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-                <h2 class="text-sm font-extrabold text-slate-900">SKU Perlu Restock Segera</h2>
-                @if(auth()->user()->hasPermission('inventory'))
-                    <a href="{{ route('admin.inventory.index', ['stock_filter' => 'low']) }}" class="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline">
-                        <span>Buka stok</span>
-                        <x-lucide-arrow-right class="w-3.5 h-3.5" />
-                    </a>
-                @endif
-            </div>
-            <div class="divide-y divide-slate-100 text-xs">
-                @forelse($lowStockItems as $row)
-                    <div class="px-5 py-3 flex items-center justify-between gap-2">
-                        <div class="min-w-0">
-                            <div class="font-bold text-slate-900 truncate">{{ $row->product?->name }}</div>
-                            <div class="text-[11px] text-slate-500">{{ $row->store?->name }} · {{ $row->product?->sku }}</div>
-                        </div>
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold {{ $row->stock <= 0 ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800' }}">
-                            Sisa {{ $row->stock }}
-                        </span>
+        {{-- Right Column: Top Selling Products + Critical Low Stock --}}
+        <div class="lg:col-span-5 space-y-5">
+            {{-- Top Selling Products --}}
+            <section class="oms-surface overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-black/8 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-[14.5px] font-semibold text-[#141816]">Produk Terlaris ({{ $rangeDays }} Hari)</h2>
+                        <p class="text-[12px] text-[#58605b]">Kontribusi omzet tertinggi untuk panduan restock</p>
                     </div>
-                @empty
-                    <div class="px-5 py-8 text-center text-emerald-700 font-semibold">Seluruh stok cabang dalam kondisi aman (&gt;10 unit).</div>
-                @endforelse
-            </div>
+                </div>
+                @if($topProducts->isEmpty())
+                    <div class="px-5 py-8 text-center text-[12.5px] text-[#58605b]">Belum ada transaksi lunas pada periode ini.</div>
+                @else
+                    <div class="divide-y divide-black/6 text-[12.5px]">
+                        @foreach($topProducts as $idx => $item)
+                            <div class="px-5 py-2.5 flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <span class="w-5 h-5 rounded-md bg-[#eff1ee] text-[#424b46] text-[11px] font-semibold flex items-center justify-center shrink-0 tabular-nums">{{ $idx + 1 }}</span>
+                                    <div class="min-w-0">
+                                        <div class="font-medium text-[#141816] truncate">{{ $item->product_name }}</div>
+                                        <div class="text-[11.5px] text-[#58605b] tabular-nums">{{ number_format((int) $item->total_qty) }} unit terjual</div>
+                                    </div>
+                                </div>
+                                <div class="font-semibold text-[#141816] tabular-nums shrink-0">
+                                    Rp {{ number_format((int) $item->total_revenue, 0, ',', '.') }}
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </section>
+
+            {{-- Critical Restock Queue --}}
+            <section class="oms-surface overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-black/8 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-[14.5px] font-semibold text-[#141816]">SKU Perlu Restock Segera</h2>
+                        <p class="text-[12px] text-[#58605b]">Stok aktif &le; 10 unit di cabang</p>
+                    </div>
+                    @if(auth()->user()->hasPermission('inventory'))
+                        <a href="{{ route('admin.inventory.index', array_filter(['stock_filter' => 'low', 'store_id' => $selectedStoreId])) }}" class="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#135031] hover:underline">
+                            <span>Buka stok</span>
+                            <x-lucide-arrow-right class="w-3.5 h-3.5" />
+                        </a>
+                    @endif
+                </div>
+                @if($lowStockItems->isEmpty())
+                    <div class="px-5 py-8 text-center text-[12.5px] text-[#135031] font-medium">
+                        Seluruh stok aktif cabang dalam kondisi aman (&gt; 10 unit).
+                    </div>
+                @else
+                    <div class="divide-y divide-black/6 text-[12.5px]">
+                        @foreach($lowStockItems as $row)
+                            <div class="px-5 py-2.5 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="font-medium text-[#141816] truncate">{{ $row->product?->name }}</div>
+                                    <div class="text-[11.5px] text-[#58605b] truncate">{{ $row->store?->name }} · {{ $row->product?->sku }}</div>
+                                </div>
+                                @if($row->stock <= 0)
+                                    <x-admin.status-dot tone="danger" label="Habis (0)" />
+                                @else
+                                    <x-admin.status-dot tone="warn" :label="'Sisa '.$row->stock" />
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </section>
         </div>
     </div>
 @endsection

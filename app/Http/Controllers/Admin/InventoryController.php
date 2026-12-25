@@ -77,6 +77,17 @@ class InventoryController extends Controller
             ->paginate(25, ['*'], 'mov_page')
             ->withQueryString();
 
+        $stockBase = StoreProductStock::query()
+            ->where('store_id', $selectedStoreId)
+            ->where('is_available', true);
+
+        $stockSummary = [
+            'listed' => (clone $stockBase)->count(),
+            'low' => (clone $stockBase)->where('stock', '>', 0)->where('stock', '<=', 10)->count(),
+            'out' => (clone $stockBase)->where('stock', '<=', 0)->count(),
+            'flash_sale' => (clone $stockBase)->where('is_flash_sale', true)->count(),
+        ];
+
         return view('admin.inventory.index', compact(
             'stores',
             'selectedStoreId',
@@ -87,12 +98,14 @@ class InventoryController extends Controller
             'search',
             'viewTab',
             'products',
-            'movements'
+            'movements',
+            'stockSummary'
         ));
     }
 
     public function storeProduct(Request $request): RedirectResponse
     {
+        abort_if($this->cannotMutateGlobalCatalog($request), 403);
         $hasExplicitVariants = is_array($request->input('variants')) && count($request->input('variants')) > 0;
         $hasExplicitBranches = $request->input('branch_selection_mode') === 'explicit' || is_array($request->input('branch_stocks'));
 
@@ -303,6 +316,7 @@ class InventoryController extends Controller
 
     public function updateProduct(Request $request, Product $product): RedirectResponse
     {
+        abort_if($this->cannotMutateGlobalCatalog($request), 403);
         $validated = $request->validate([
             'category_id' => ['required', 'exists:categories,id'],
             'name' => ['required', 'string', 'max:150'],
@@ -477,7 +491,7 @@ class InventoryController extends Controller
 
     public function destroyProduct(Request $request, Product $product): RedirectResponse
     {
-        abort_if($request->user()?->roleEnum() === UserRole::WarehouseStaff, 403);
+        abort_if($this->cannotMutateGlobalCatalog($request), 403);
         $name = $product->name;
         $oldImage = $product->image;
         $oldGallery = (array) ($product->gallery_images ?? []);
@@ -496,7 +510,7 @@ class InventoryController extends Controller
 
     public function bulkDestroy(Request $request): RedirectResponse
     {
-        abort_if($request->user()?->roleEnum() === UserRole::WarehouseStaff, 403);
+        abort_if($this->cannotMutateGlobalCatalog($request), 403);
         $validated = $request->validate([
             'product_ids' => ['required', 'array', 'min:1'],
             'product_ids.*' => ['integer', 'exists:products,id'],
@@ -708,6 +722,7 @@ class InventoryController extends Controller
 
     public function storeVariant(Request $request, Product $product): RedirectResponse
     {
+        abort_if($this->cannotMutateGlobalCatalog($request), 403);
         $validated = $request->validate([
             'label' => ['nullable', 'string', 'max:60'],
             'unit_type' => ['required', Rule::in(ProductVariant::UNIT_TYPES)],
@@ -750,8 +765,9 @@ class InventoryController extends Controller
         return back()->with('success', "Ukuran \"{$resolvedLabel}\" ditambahkan ke {$product->name}.");
     }
 
-    public function destroyVariant(ProductVariant $variant): RedirectResponse
+    public function destroyVariant(Request $request, ProductVariant $variant): RedirectResponse
     {
+        abort_if($this->cannotMutateGlobalCatalog($request), 403);
         $product = $variant->product;
         if ($product && $product->variants()->count() <= 1) {
             return back()->with('error', 'Minimal harus ada 1 varian aktif per produk.');
@@ -770,6 +786,15 @@ class InventoryController extends Controller
         }
 
         return back()->with('success', "Varian \"{$label}\" berhasil dihapus.");
+    }
+
+    private function cannotMutateGlobalCatalog(Request $request): bool
+    {
+        $user = $request->user();
+
+        return $user === null
+            || $user->roleEnum() === UserRole::WarehouseStaff
+            || $user->scopedStoreId() !== null;
     }
 
     private function syncVariantsPricing(
