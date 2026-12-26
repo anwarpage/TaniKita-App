@@ -48,7 +48,8 @@ jobs:
 
       - name: Build frontend assets
         run: |
-          npm ci
+          # Avoid EUSAGE on Linux when package-lock.json is generated on Windows with optional/platform deps.
+          npm install --no-audit --no-fund
           npm run build
 
       - name: Configure environment
