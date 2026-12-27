@@ -67,6 +67,12 @@ class StoreLocatorAndCatalogTest extends TestCase
             $fullPath = public_path($product->image);
             $this->assertFileExists($fullPath, "Image file missing for {$product->sku}: {$product->image}");
             $this->assertGreaterThan(0, filesize($fullPath), "Empty image file for {$product->sku}");
+
+            foreach ($product->gallery_images ?? [] as $galleryPath) {
+                $galleryFullPath = public_path($galleryPath);
+                $this->assertFileExists($galleryFullPath, "Gallery image missing for {$product->sku}: {$galleryPath}");
+                $this->assertGreaterThan(0, filesize($galleryFullPath), "Empty gallery image for {$product->sku}: {$galleryPath}");
+            }
         }
 
         foreach (['qris', 'gopay', 'shopeepay', 'bca', 'bni', 'bri', 'mandiri', 'permata'] as $brand) {

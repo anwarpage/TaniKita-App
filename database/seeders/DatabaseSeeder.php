@@ -138,7 +138,7 @@ class DatabaseSeeder extends Seeder
                 'free_delivery_min' => 100000,
                 'zones' => [
                     ['name' => 'Zona 1 (Veteran & Gatot Subroto)', 'coverage_areas' => 'Sungai Bilu, Kuripan, Kebun Bunga, Gatot Subroto', 'min_distance_km' => 0, 'max_distance_km' => 3, 'delivery_fee' => 8000, 'instant_extra_fee' => 4000, 'estimated_minutes' => 40],
-                    ['name' => 'Zona 2 (A. Yani KM 1–6 & Pemurus)', 'coverage_areas' => 'Banua Anyar, Sungai Lulut, Pemurus Dalam, Pramuka', 'min_distance_km' => 3, 'max_distance_km' => 7, 'delivery_fee' => 10000, 'instant_extra_fee' => 5000, 'estimated_minutes' => 60],
+                    ['name' => 'Zona 2 (A. Yani KM 1â€“6 & Pemurus)', 'coverage_areas' => 'Banua Anyar, Sungai Lulut, Pemurus Dalam, Pramuka', 'min_distance_km' => 3, 'max_distance_km' => 7, 'delivery_fee' => 10000, 'instant_extra_fee' => 5000, 'estimated_minutes' => 60],
                     ['name' => 'Zona 3 (Kertak Hanyar & Sungai Tabuk)', 'coverage_areas' => 'Kertak Hanyar, Manarap, Tatah Makmur', 'min_distance_km' => 7, 'max_distance_km' => 15, 'delivery_fee' => 16000, 'instant_extra_fee' => 7000, 'estimated_minutes' => 90],
                 ],
             ],
@@ -440,7 +440,7 @@ class DatabaseSeeder extends Seeder
                 'slug' => 'buah-buahan',
                 'layer' => 'fresh',
                 'icon' => 'apple',
-                'description' => 'Buah lokal & impor pilihan di ruang dingin 4°C',
+                'description' => 'Buah lokal & impor pilihan di ruang dingin 4Â°C',
                 'sort_order' => 2,
             ],
             [
@@ -544,7 +544,7 @@ class DatabaseSeeder extends Seeder
                 'is_flash_sale' => false,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'origin' => 'Frozen Vacuum · Kaya Omega-3',
+                'origin' => 'Frozen Vacuum Â· Kaya Omega-3',
                 'short_description' => 'Potongan steak salmon tebal siap panggang atau tim.',
                 'description' => 'Potongan ikan salmon segar dikemas vakum beku cepat (IQF) untuk menjaga nutrisi Omega-3, ideal untuk menu keluarga dan MPASI.',
                 'image' => 'images/products/ikan-salmon.jpg',
@@ -564,7 +564,7 @@ class DatabaseSeeder extends Seeder
                 'is_flash_sale' => false,
                 'is_featured' => false,
                 'is_private_label' => false,
-                'origin' => 'CP Prima · Kupas Bersih',
+                'origin' => 'CP Prima Â· Kupas Bersih',
                 'short_description' => 'Sudah dikupas kulit & belah punggung, tinggal masak.',
                 'description' => 'Udang vaname kupas bersih ukuran sedang, manis kenyal tanpa repot mengupas, cocok untuk capcay, udang goreng mentega, dan tom yum.',
                 'image' => 'images/products/udang-vaname.jpg',
@@ -584,7 +584,7 @@ class DatabaseSeeder extends Seeder
                 'is_flash_sale' => false,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'origin' => 'Peternak Mitra · Tray Aman',
+                'origin' => 'Peternak Mitra Â· Tray Aman',
                 'short_description' => 'Kuning telur oranye pekat, cangkang tebal bersih.',
                 'description' => 'Telur ayam segar kaya Omega-3 yang disortir setiap hari dan dikemas tray pelindung anti pecah.',
                 'image' => 'images/products/telur-omega.jpg',
@@ -605,7 +605,7 @@ class DatabaseSeeder extends Seeder
                 'is_flash_sale' => false,
                 'is_featured' => false,
                 'is_private_label' => false,
-                'origin' => 'Pengrajin Lokal · Non-GMO',
+                'origin' => 'Pengrajin Lokal Â· Non-GMO',
                 'short_description' => 'Kedelai padat gurih dibungkus daun pisang segar.',
                 'description' => 'Tempe tradisional kedelai pilihan produksi pagi hari dengan aroma khas daun pisang, gurih untuk mendoan, bacem, maupun orek.',
                 'image' => 'images/products/tempe-daun.jpg',
@@ -625,7 +625,7 @@ class DatabaseSeeder extends Seeder
                 'is_flash_sale' => false,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'origin' => 'Selandia Baru · Kering Bersih',
+                'origin' => 'Selandia Baru Â· Kering Bersih',
                 'short_description' => 'Umbi keras padat, manis harum saat ditumis.',
                 'description' => 'Bawang bombai ukuran besar pilihan dapur rumah tangga dan katering, tahan simpan di suhu ruang sejuk.',
                 'image' => 'images/products/bawangbombai.webp',
@@ -646,14 +646,14 @@ class DatabaseSeeder extends Seeder
                 'is_flash_sale' => false,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'origin' => 'Ultrajaya · Susu Segar UHT',
+                'origin' => 'Ultrajaya Â· Susu Segar UHT',
                 'short_description' => 'Susu cair segar alami PT Ultrajaya, gurih kaya kalsium.',
                 'description' => 'Ultra Milk Full Cream dari PT Ultrajaya Milk Industry Tbk diproses secara UHT dari susu sapi segar berkualitas. Cocok untuk diminum dingin, campuran kopi susu, sereal, maupun baking.',
                 'image' => 'images/products/ultramilk-uht.jpg',
                 'variants' => [
                     ['label' => '250 ml / kotak', 'unit_type' => 'ml', 'unit_value' => 250, 'price' => 6900, 'flash_sale_price' => null, 'is_default' => false],
                     ['label' => '1 L / karton', 'unit_type' => 'liter', 'unit_value' => 1, 'price' => 21500, 'flash_sale_price' => null, 'is_default' => true],
-                    ['label' => '2 L (2 × 1 L)', 'unit_type' => 'liter', 'unit_value' => 2, 'price' => 41500, 'flash_sale_price' => null, 'is_default' => false],
+                    ['label' => '2 L (2 Ã— 1 L)', 'unit_type' => 'liter', 'unit_value' => 2, 'price' => 41500, 'flash_sale_price' => null, 'is_default' => false],
                 ],
             ],
             [
@@ -667,7 +667,7 @@ class DatabaseSeeder extends Seeder
                 'is_flash_sale' => false,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'origin' => 'Sugar Group · 100% Tebu Asli',
+                'origin' => 'Sugar Group Â· 100% Tebu Asli',
                 'short_description' => 'Kristal bersih alami, cepat larut untuk minuman & kue.',
                 'description' => 'Gulaku Gula Tebu Premium diproduksi dari tebu segar pilihan dengan standar higienis tinggi, manis murni tanpa pemutih.',
                 'image' => 'images/products/gulaku-pack.jpg',
@@ -687,7 +687,7 @@ class DatabaseSeeder extends Seeder
                 'is_flash_sale' => false,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'origin' => 'Sari Padi · Beras Wangi & Pulen',
+                'origin' => 'Sari Padi Â· Beras Wangi & Pulen',
                 'short_description' => 'Butir utuh putih bersih, nasi pulen wangi pandan.',
                 'description' => 'Beras Jasmine Pandan kualitas premium dari padi pilihan Indonesia, menghasilkan nasi putih yang pulen, harum alami, dan tanpa pemutih.',
                 'image' => 'images/products/beras-sak.jpg',
@@ -708,7 +708,7 @@ class DatabaseSeeder extends Seeder
                 'is_flash_sale' => false,
                 'is_featured' => false,
                 'is_private_label' => true,
-                'origin' => 'Petani Lokal · Barito Kuala',
+                'origin' => 'Petani Lokal Â· Barito Kuala',
                 'short_description' => 'Beras khas Banjar bertekstur pera lembut untuk soto & ketupat.',
                 'description' => 'Beras Siam Unus asli penggilingan petani Barito Kuala, pilihan utama untuk hidangan soto Banjar, nasi kuning, dan lontong.',
                 'image' => 'images/products/beras-siam.jpg',
@@ -728,7 +728,7 @@ class DatabaseSeeder extends Seeder
                 'is_flash_sale' => false,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'origin' => 'Tambak Kalsel · Siap Masak',
+                'origin' => 'Tambak Kalsel Â· Siap Masak',
                 'short_description' => 'Sudah disiangi & dipotong rapi, tidak bau tanah.',
                 'description' => 'Ikan patin segar hasil budidaya air mengalir Kalimantan Selatan, dibersihkan higienis siap untuk patin baubar atau pindang kuning.',
                 'image' => 'images/products/ikan-patin.jpg',
@@ -750,7 +750,7 @@ class DatabaseSeeder extends Seeder
                 'is_flash_sale' => false,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'origin' => 'Brebes · Kering & Harum',
+                'origin' => 'Brebes Â· Kering & Harum',
                 'short_description' => 'Umbi padat merah keunguan, sangat harum saat digoreng.',
                 'description' => 'Bawang merah kualitas super pilihan dapur Nusantara dan restoran, kering alami dan tahan lama.',
                 'image' => 'images/products/bawang-merah.jpg',
@@ -773,7 +773,7 @@ class DatabaseSeeder extends Seeder
                 'is_flash_sale' => false,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'origin' => 'SunCo · 5× Penyaringan',
+                'origin' => 'SunCo Â· 5Ã— Penyaringan',
                 'short_description' => 'Bening mengalir seperti air, sedikit nempel di makanan.',
                 'description' => 'Minyak goreng SunCo melalui 5 tahap proses penyaringan sehingga tidak mudah beku dan menjaga gorengan tetap ringan.',
                 'image' => 'images/products/sunco-minyak.jpg',
@@ -795,7 +795,7 @@ class DatabaseSeeder extends Seeder
                 'is_flash_sale' => false,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'origin' => 'Wilmar · Padi Pilihan',
+                'origin' => 'Wilmar Â· Padi Pilihan',
                 'short_description' => 'Diproses teknologi Jepang, pulen alami tanpa pemutih.',
                 'description' => 'Beras Sania Premium menghasilkan nasi putih pulen yang lembut sepanjang hari untuk kebutuhan rumah tangga maupun katering.',
                 'image' => 'images/products/beras-sania.jpg',
@@ -816,7 +816,7 @@ class DatabaseSeeder extends Seeder
                 'is_flash_sale' => false,
                 'is_featured' => true,
                 'is_private_label' => false,
-                'origin' => 'Quaker · 100% Oat Utuh',
+                'origin' => 'Quaker Â· 100% Oat Utuh',
                 'short_description' => 'Tinggi serat larut, siap seduh air panas dalam 3 menit.',
                 'description' => 'Quaker Oats Instant merah dari gandum utuh Australia untuk sarapan sehat bergizi keluarga maupun menu overnight oats.',
                 'image' => 'images/products/quaker-oats.jpg',
@@ -841,8 +841,8 @@ class DatabaseSeeder extends Seeder
                 'origin' => 'PT Charoen Pokphand Indonesia Tbk',
                 'short_description' => 'Fiesta Spicy Wings 500 gram adalah sayap ayam goreng pedas siap saji yang terbuat dari daging ayam pilihan berkualitas tinggi dan dibalut dengan bumbu rempah pedas khas Fiesta. Setiap potongan sayap memiliki tekstur renyah di luar dan juicy di dalam,...',
                 'description' => 'Fiesta Spicy Wings 500 gram adalah sayap ayam goreng pedas siap saji yang terbuat dari daging ayam pilihan berkualitas tinggi dan dibalut dengan bumbu rempah pedas khas Fiesta. Setiap potongan sayap memiliki tekstur renyah di luar dan juicy di dalam, menghadirkan sensasi pedas gurih yang menggugah selera. Cocok dinikmati sebagai camilan, lauk makan siang, atau sajian spesial di acara keluarga. Mudah disiapkan hanya dengan digoreng hingga keemasan, Fiesta Spicy Wings menjadi pilihan praktis dan lezat bagi pecinta ayam pedas. Dikemas dalam ukuran 500 gram yang praktis dan higienis untuk stok di rumah.',
-                'image' => 'storage/products/NokpFhITmdD5c9pKJzKf32ui6hoKz3CknzAnbiAc.webp',
-                'gallery_images' => ['storage/products/Gzd4be3fLTxz73Y3kbzVJNmnOz85lUDJ6miTRERF.webp'],
+                'image' => 'images/products/NokpFhITmdD5c9pKJzKf32ui6hoKz3CknzAnbiAc.webp',
+                'gallery_images' => ['images/products/Gzd4be3fLTxz73Y3kbzVJNmnOz85lUDJ6miTRERF.webp'],
                 'variants' => [
                     ['label' => '400 gram / pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 57000, 'flash_sale_price' => null, 'is_default' => true],
                 ],
@@ -861,7 +861,7 @@ class DatabaseSeeder extends Seeder
                 'origin' => 'PT Heinz ABC Indonesia',
                 'short_description' => 'ABC Sarden Saus Ekstra Pedas menawarkan rasa sarden dalam saus cabai yang lebih pedas dan menggugah selera. Bagi penggemar makanan pedas, sarden ini adalah pilihan yang sempurna untuk menemani makan dengan nasi panas atau masakan lainnya. Produk suda...',
                 'description' => 'ABC Sarden Saus Ekstra Pedas menawarkan rasa sarden dalam saus cabai yang lebih pedas dan menggugah selera. Bagi penggemar makanan pedas, sarden ini adalah pilihan yang sempurna untuk menemani makan dengan nasi panas atau masakan lainnya. Produk sudah terverifikasi halal.',
-                'image' => 'storage/products/kidcCsmQv91sSLjIGd0HgjBkZsppfPdkGkHj611M.webp',
+                'image' => 'images/products/kidcCsmQv91sSLjIGd0HgjBkZsppfPdkGkHj611M.webp',
                 'b2b_price' => 17000,
                 'variants' => [
                     ['label' => '155 gram/pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 18500, 'flash_sale_price' => null, 'is_default' => true],
@@ -881,8 +881,8 @@ class DatabaseSeeder extends Seeder
                 'origin' => 'PT Bahtera Wiraniaga Internusa',
                 'short_description' => 'Kornet sapi yang terbuat dari daging sapi pilihan. Dapat dimasak atau dipanaskan sebentar, diolah menjadi perkedel, campuran saus pasta, dimasak orak arik, dan lain sebagainya. Produk sudah terverifikasi halal.',
                 'description' => 'Kornet sapi yang terbuat dari daging sapi pilihan. Dapat dimasak atau dipanaskan sebentar, diolah menjadi perkedel, campuran saus pasta, dimasak orak arik, dan lain sebagainya. Produk sudah terverifikasi halal.',
-                'image' => 'storage/products/s9WTicIGHabLxmXBVjBxfF4QUojAa9AkkTgaT69N.webp',
-                'gallery_images' => ['storage/products/ChuEBiOBAe7nTedMlpB5YSjPbNM9cQR9cjXHOtRZ.webp'],
+                'image' => 'images/products/s9WTicIGHabLxmXBVjBxfF4QUojAa9AkkTgaT69N.webp',
+                'gallery_images' => ['images/products/ChuEBiOBAe7nTedMlpB5YSjPbNM9cQR9cjXHOtRZ.webp'],
                 'b2b_price' => 40000,
                 'variants' => [
                     ['label' => '340 gram/pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 44100, 'flash_sale_price' => null, 'is_default' => true],
@@ -902,8 +902,8 @@ class DatabaseSeeder extends Seeder
                 'origin' => 'Petani Mitra TaniKita',
                 'short_description' => 'Nugget ayam siap masak. Terbuat dari daging ayam pilihan. Teksturnya renyah di luar dan juicy di dalam. Cocok untuk camilan, bekal, atau lauk makan. Produk sudah terverifikasi halal.',
                 'description' => 'Nugget ayam siap masak. Terbuat dari daging ayam pilihan. Teksturnya renyah di luar dan juicy di dalam. Cocok untuk camilan, bekal, atau lauk makan. Produk sudah terverifikasi halal.',
-                'image' => 'storage/products/daL0NSWhJNc8IXGHmyecTcQ7yPvhEf3SvrozZgGG.webp',
-                'gallery_images' => ['storage/products/M9y1E4D3wmDOUIaM5px5lzkViat1NHqsIezwiAKo.webp', 'storage/products/KKJPd2bH3mHvuUlVSFXdUcIRMuTKItb4wwwTlNuG.webp', 'storage/products/XVZWuQ1PF8tpaCvj5otOw9k1s4NgrJBMqDw4p34T.webp'],
+                'image' => 'images/products/daL0NSWhJNc8IXGHmyecTcQ7yPvhEf3SvrozZgGG.webp',
+                'gallery_images' => ['images/products/M9y1E4D3wmDOUIaM5px5lzkViat1NHqsIezwiAKo.webp', 'images/products/KKJPd2bH3mHvuUlVSFXdUcIRMuTKItb4wwwTlNuG.webp', 'images/products/XVZWuQ1PF8tpaCvj5otOw9k1s4NgrJBMqDw4p34T.webp'],
                 'variants' => [
                     ['label' => '450 gram/pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 47900, 'flash_sale_price' => null, 'is_default' => true],
                 ],
@@ -922,8 +922,8 @@ class DatabaseSeeder extends Seeder
                 'origin' => 'Petani Mitra TaniKita',
                 'short_description' => 'So Good Chicken Nugget 400 gram adalah nugget ayam favorit keluarga yang terbuat dari daging ayam pilihan berkualitas tinggi dan bumbu rempah yang meresap sempurna untuk menghasilkan rasa gurih, renyah di luar, dan lembut di dalam. Cocok dinikmati se...',
                 'description' => 'So Good Chicken Nugget 400 gram adalah nugget ayam favorit keluarga yang terbuat dari daging ayam pilihan berkualitas tinggi dan bumbu rempah yang meresap sempurna untuk menghasilkan rasa gurih, renyah di luar, dan lembut di dalam. Cocok dinikmati sebagai camilan, lauk makan siang, atau bekal praktis anak-anak. So Good Chicken Nugget mudah disiapkan hanya dengan digoreng sebentar, menjadikannya solusi cepat untuk sajian lezat kapan saja. Dikemas dalam ukuran 400 gram yang praktis dan higienis, produk ini hadir sebagai pilihan tepat untuk melengkapi kebutuhan dapur keluarga sehari-hari.',
-                'image' => 'storage/products/gs8zxUHT6k9ztnSo5KTnb3s0nhxAgz9zLdsZWIz1.webp',
-                'gallery_images' => ['storage/products/awrp3EfmceuNLceMm0s4wgIWyLJuk7n3211Qblu9.webp', 'storage/products/hv4ijS6juNMTbUnvBEw2nXxZLTWEPUt0XKHD5MdP.webp'],
+                'image' => 'images/products/gs8zxUHT6k9ztnSo5KTnb3s0nhxAgz9zLdsZWIz1.webp',
+                'gallery_images' => ['images/products/awrp3EfmceuNLceMm0s4wgIWyLJuk7n3211Qblu9.webp', 'images/products/hv4ijS6juNMTbUnvBEw2nXxZLTWEPUt0XKHD5MdP.webp'],
                 'variants' => [
                     ['label' => '400 gram/pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 49900, 'flash_sale_price' => null, 'is_default' => true],
                 ],
@@ -942,8 +942,8 @@ class DatabaseSeeder extends Seeder
                 'origin' => 'Petani Mitra TaniKita',
                 'short_description' => 'Teh melati siap minum. Terbuat dari daun teh pilihan dan aroma bunga melati. Disajikan dingin lebih nikmat. Produk sudah terverifikasi halal.',
                 'description' => 'Teh melati siap minum. Terbuat dari daun teh pilihan dan aroma bunga melati. Disajikan dingin lebih nikmat. Produk sudah terverifikasi halal.',
-                'image' => 'storage/products/9c1zyCyv9DjG9nWG1Scm3bw4eMCESUtmfhAPg9LT.webp',
-                'gallery_images' => ['storage/products/rQvXmSrS2A8siZmb5R5qrfm4mFER0Ox0sonekmBz.webp'],
+                'image' => 'images/products/9c1zyCyv9DjG9nWG1Scm3bw4eMCESUtmfhAPg9LT.webp',
+                'gallery_images' => ['images/products/rQvXmSrS2A8siZmb5R5qrfm4mFER0Ox0sonekmBz.webp'],
                 'variants' => [
                     ['label' => '300 ml', 'unit_type' => 'ml', 'unit_value' => 1, 'price' => 4400, 'flash_sale_price' => null, 'is_default' => false],
                 ],
@@ -962,8 +962,8 @@ class DatabaseSeeder extends Seeder
                 'origin' => 'Petani Mitra TaniKita',
                 'short_description' => 'Sedang low season, ukuran beragam dan sedikit berlubang. Namun rasa dan manfaatnya tetap sama. Cocok untuk sayur bening, tumis bayam jagung, omelet, keripik bayam, dan lain-lain. 300 gr bayam hijau dapat menjadi satu gelas bayam masak. Terdapat poten...',
                 'description' => 'Sedang low season, ukuran beragam dan sedikit berlubang. Namun rasa dan manfaatnya tetap sama. Cocok untuk sayur bening, tumis bayam jagung, omelet, keripik bayam, dan lain-lain. 300 gr bayam hijau dapat menjadi satu gelas bayam masak. Terdapat potensi kelebihan/kekurangan gramasi +-10% per pack',
-                'image' => 'storage/products/w5E3m45blVdgPnsMMpnmVQ4v2SjGp1p8iSy18IXJ.webp',
-                'gallery_images' => ['storage/products/UFATcqRTDH0a8YlzFmOEzIRt0xxUcdFeGw33dlkA.webp', 'storage/products/8aXzIVhWsIH2gH5sROdtx0MDJ6xZHBRrlirBdyEP.webp'],
+                'image' => 'images/products/w5E3m45blVdgPnsMMpnmVQ4v2SjGp1p8iSy18IXJ.webp',
+                'gallery_images' => ['images/products/UFATcqRTDH0a8YlzFmOEzIRt0xxUcdFeGw33dlkA.webp', 'images/products/8aXzIVhWsIH2gH5sROdtx0MDJ6xZHBRrlirBdyEP.webp'],
                 'variants' => [
                     ['label' => '1 ikat', 'unit_type' => 'ikat', 'unit_value' => 1, 'price' => 2500, 'flash_sale_price' => 1500, 'is_default' => true],
                 ],
@@ -986,8 +986,8 @@ Jagung manis memiliki rasa yang lebih manis dari jagung biasa. Khususnya setelah
                 'description' => 'Tersedia dalam pilihan imperfect dan konvensional. Jagung manis kulit imperfect memiliki kulit yang agak terbuka. Namun kualitas, rasa, dan manfaat jagung tetap sama.
 
 Jagung manis memiliki rasa yang lebih manis dari jagung biasa. Khususnya setelah dimasak. Biasa digunakan dalam berbagai masakan atau diolah sebagai jagung bakar. Masih memiliki kulit luar berwarna hijau - putih. Sehingga lebih awet dan tahan lama untuk disimpan. Terdapat potensi kelebihan/kekurangan gramasi +-10% per pack Produk ini dapat digunakan sebagai menu MPASI',
-                'image' => 'storage/products/Ch9LbREMGOwvAGxqMLP79GkwxEUzcGDO4ukWdgLP.webp',
-                'gallery_images' => ['storage/products/F5fMaEfoeIthZ3eVbnyGqoJiD6rtZTh1BqNzocLC.webp'],
+                'image' => 'images/products/Ch9LbREMGOwvAGxqMLP79GkwxEUzcGDO4ukWdgLP.webp',
+                'gallery_images' => ['images/products/F5fMaEfoeIthZ3eVbnyGqoJiD6rtZTh1BqNzocLC.webp'],
                 'variants' => [
                     ['label' => '1 kg', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 3400, 'flash_sale_price' => 2500, 'is_default' => true],
                 ],
@@ -1006,8 +1006,8 @@ Jagung manis memiliki rasa yang lebih manis dari jagung biasa. Khususnya setelah
                 'origin' => 'Petani Mitra TaniKita',
                 'short_description' => 'Produk segar pilihan harian TaniKita.',
                 'description' => 'Produk segar pilihan harian TaniKita.',
-                'image' => 'storage/products/QTtZpYVHbC1FMFXgr81jAfgygdJoopn8KWsYvZJ7.webp',
-                'gallery_images' => ['storage/products/TsUSWT1esNNTYwvrotk36pCbhT2x5qnjUQNhqMvO.webp', 'storage/products/MDIotqro2DlsNgkLq8sWkYQ994RtLK2bJ2wDxiNS.webp'],
+                'image' => 'images/products/QTtZpYVHbC1FMFXgr81jAfgygdJoopn8KWsYvZJ7.webp',
+                'gallery_images' => ['images/products/TsUSWT1esNNTYwvrotk36pCbhT2x5qnjUQNhqMvO.webp', 'images/products/MDIotqro2DlsNgkLq8sWkYQ994RtLK2bJ2wDxiNS.webp'],
                 'variants' => [
                     ['label' => '1 kg', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 25400, 'flash_sale_price' => 24000, 'is_default' => true],
                 ],
@@ -1026,8 +1026,8 @@ Jagung manis memiliki rasa yang lebih manis dari jagung biasa. Khususnya setelah
                 'origin' => 'Petani Mitra TaniKita',
                 'short_description' => 'Cabai merah keriting memiliki ukuran kecil, bentuk memanjang, dan permukaan yang tidak rata. Umumnya digunakan sebagai penambah rasa pedas atau pewarna merah pada masakan. Cabai Keriting Ekonomis disarankan untuk segera diolah dan tidak disimpan lebi...',
                 'description' => 'Cabai merah keriting memiliki ukuran kecil, bentuk memanjang, dan permukaan yang tidak rata. Umumnya digunakan sebagai penambah rasa pedas atau pewarna merah pada masakan. Cabai Keriting Ekonomis disarankan untuk segera diolah dan tidak disimpan lebih dari 2 hari. Terdapat potensi kelebihan/kekurangan gramasi +-10% per pack',
-                'image' => 'storage/products/LDQNs08CKeU63fg8UyVrfP0yUtJVBaFC8uHyISDq.webp',
-                'gallery_images' => ['storage/products/vtB9eUnRVXns1Qt9G8lZhbw8SlxX1z87JVSP7f5y.webp'],
+                'image' => 'images/products/LDQNs08CKeU63fg8UyVrfP0yUtJVBaFC8uHyISDq.webp',
+                'gallery_images' => ['images/products/vtB9eUnRVXns1Qt9G8lZhbw8SlxX1z87JVSP7f5y.webp'],
                 'variants' => [
                     ['label' => '50 gram/pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 5900, 'flash_sale_price' => 4000, 'is_default' => true],
                 ],
@@ -1050,8 +1050,8 @@ Jagung manis memiliki rasa yang lebih manis dari jagung biasa. Khususnya setelah
                 'description' => '1 Paket Masak Tumis Brokoli terdiri dari:
 -Brokoli Potong 250 gram
 -Bawang Putih 40 gram',
-                'image' => 'storage/products/34mmVStsvaweH8R6Pt8IE5tOWKiBGi9GMK0TBBOV.webp',
-                'gallery_images' => ['storage/products/cdgXsFucrBWl62GRX1ErZr9dkSgJFAxCDW2ZvsxZ.webp'],
+                'image' => 'images/products/34mmVStsvaweH8R6Pt8IE5tOWKiBGi9GMK0TBBOV.webp',
+                'gallery_images' => ['images/products/cdgXsFucrBWl62GRX1ErZr9dkSgJFAxCDW2ZvsxZ.webp'],
                 'variants' => [
                     ['label' => '1 pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 19900, 'flash_sale_price' => 18000, 'is_default' => true],
                 ],
@@ -1076,8 +1076,8 @@ Mangga akan maksimal matang pada hari...',
 Mangga akan maksimal matang pada hari ke-3 dan dapat dicek secara berkala. 
 
 Terdapat potensi kelebihan/kekurangan gramasi +-10% per pack.',
-                'image' => 'storage/products/v7A2dImEDhv8QiKieRgMhz4Oxqueg4kNvBs1M1nx.webp',
-                'gallery_images' => ['storage/products/yUqtRMIgir5zdHtpDOjFpz6FqcwYv3gAIPOUaAdf.webp', 'storage/products/RIteetWQE6S3IvrnE37du07zqjW2JCNF5BSvlmTN.webp'],
+                'image' => 'images/products/v7A2dImEDhv8QiKieRgMhz4Oxqueg4kNvBs1M1nx.webp',
+                'gallery_images' => ['images/products/yUqtRMIgir5zdHtpDOjFpz6FqcwYv3gAIPOUaAdf.webp', 'images/products/RIteetWQE6S3IvrnE37du07zqjW2JCNF5BSvlmTN.webp'],
                 'variants' => [
                     ['label' => '1 pcs', 'unit_type' => 'pcs', 'unit_value' => 1, 'price' => 8900, 'flash_sale_price' => null, 'is_default' => false],
                     ['label' => '1 kg', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 26500, 'flash_sale_price' => null, 'is_default' => false],
@@ -1105,8 +1105,8 @@ Pisang Cavendish RTE (ready to eat) adalah pisang siap untuk dikonsumsi tanpa pe
 Pisang cavendish memiliki tekstur yang lembut dan rasanya manis. Cocok untuk sarapan, bekal, atau sebagai topping smoothies dan makanan lainnya. Kulit pisang cenderung kuning mulus, namun ada juga yang memiliki sedikit bercak hitam. Produk ini dapat digunakan sebagai menu MPASI. Tunggu 2-3 hari agar matang sempurna. 
 
 Terdapat potensi kelebihan/kekurangan gramasi +-10% per pack.',
-                'image' => 'storage/products/ioKNG9TpXeNkk518txyggyz3Esv4H7BurqkJ1TK2.webp',
-                'gallery_images' => ['storage/products/OOlqkIfiX3SKb1mf1Mou7RHmmGwasnBWMLSDqhhH.webp', 'storage/products/tC8rfqTjxA7TpON8X6f7qik4jArTlCfQ11fQT0gr.webp'],
+                'image' => 'images/products/ioKNG9TpXeNkk518txyggyz3Esv4H7BurqkJ1TK2.webp',
+                'gallery_images' => ['images/products/OOlqkIfiX3SKb1mf1Mou7RHmmGwasnBWMLSDqhhH.webp', 'images/products/tC8rfqTjxA7TpON8X6f7qik4jArTlCfQ11fQT0gr.webp'],
                 'variants' => [
                     ['label' => '500 gram/pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 13500, 'flash_sale_price' => 10000, 'is_default' => true],
                 ],
@@ -1131,8 +1131,8 @@ Ditanam secara hidroponik. Lebih segar, sehat, dan berkualitas. Strawberry Golde
 Ditanam secara hidroponik. Lebih segar, sehat, dan berkualitas. Strawberry Golden Berries Hidroponik memiliki warna merah dengan biji kuning kecil. Daging buah juicy dengan rasa manis cenderung asam segar. Cocok untuk camilan, selai, smoothies, jus, dan berbagai kreasi lainnya.
 
 Terdapat potensi kelebihan/kekurangan gramasi +-10% per pack.',
-                'image' => 'storage/products/EQAS5zZZsgYsKsQNAQMldbD6KBD2O5C3DwC1hhVp.webp',
-                'gallery_images' => ['storage/products/ENWpaPSCgdNCX1Uqov9tpVvRoeGTO1wBJqrON9Iy.webp', 'storage/products/ByPDeSmKoYrROTzNEdGg8ZUs8FJB89gcIj6kuspS.webp'],
+                'image' => 'images/products/EQAS5zZZsgYsKsQNAQMldbD6KBD2O5C3DwC1hhVp.webp',
+                'gallery_images' => ['images/products/ENWpaPSCgdNCX1Uqov9tpVvRoeGTO1wBJqrON9Iy.webp', 'images/products/ByPDeSmKoYrROTzNEdGg8ZUs8FJB89gcIj6kuspS.webp'],
                 'variants' => [
                     ['label' => '250 gr', 'unit_type' => 'gram', 'unit_value' => 250, 'price' => 57600, 'flash_sale_price' => null, 'is_default' => false],
                     ['label' => '250 gram / pack', 'unit_type' => 'pack', 'unit_value' => 2, 'price' => 109900, 'flash_sale_price' => null, 'is_default' => false],
@@ -1156,8 +1156,8 @@ Terdapat potensi kelebihan/kekurangan gramasi +-10% per pack.',
 Apel Fuji Blush Ekonomis merupakan Apel Fuji Blush Impor yang memiliki defect yang TIDAK mempengaruhi daging buah. Disarankan untuk mengupas kulit untuk mengkonsumsinya. Defect yang terdapat pada grade Ekonomis adalah scab, black spot, memar, dan luka gores. 
 
 Terdapat potensi kelebihan/kekurangan gramasi +-10% per pack.',
-                'image' => 'storage/products/slj0WEEAZfpSIH3qGxMOm5XUv9golAyDMGBAxBYk.webp',
-                'gallery_images' => ['storage/products/wduC2slvcnPE1XligjC2BZenngSWzYfIIe5ONZjQ.webp', 'storage/products/ACinIa1q61NDTmX8tA8JpGOmkHIzAFpf8TRaWCKU.webp'],
+                'image' => 'images/products/slj0WEEAZfpSIH3qGxMOm5XUv9golAyDMGBAxBYk.webp',
+                'gallery_images' => ['images/products/wduC2slvcnPE1XligjC2BZenngSWzYfIIe5ONZjQ.webp', 'images/products/ACinIa1q61NDTmX8tA8JpGOmkHIzAFpf8TRaWCKU.webp'],
                 'variants' => [
                     ['label' => '1 kg', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 78800, 'flash_sale_price' => null, 'is_default' => true],
                 ],
@@ -1182,8 +1182,8 @@ Kulit pepaya california berwarna hijau dan akan menguning ketika menuju matang. 
 Kulit pepaya california berwarna hijau dan akan menguning ketika menuju matang. Terkadang ditemukan bagian buah yang cekung/seperti bonyok yang masih menjadi normal selagi tidak lunak karena tidak mempengaruhi daging buah. Ukurannya pas untuk 1-2 orang. Rasanya manis, lezat, dan segar. Cocok untuk dimakan langsung,dijadikan camilan sehat, dibuat jus, atau dessert.
 
 Terdapat potensi kelebihan/kekurangan gramasi +-10% per pack.',
-                'image' => 'storage/products/XlK23OQkVGzoJ9TME72ex6RVgQWoK39bLYTNDWKR.webp',
-                'gallery_images' => ['storage/products/Aozg5TSdy3PTH7kc9qtP0KofGDy6UZjEz22NpRyd.webp', 'storage/products/gqXVMGsN1qCI3GbYyriUQaeRtBtFXjaMOI8jypZl.webp'],
+                'image' => 'images/products/XlK23OQkVGzoJ9TME72ex6RVgQWoK39bLYTNDWKR.webp',
+                'gallery_images' => ['images/products/Aozg5TSdy3PTH7kc9qtP0KofGDy6UZjEz22NpRyd.webp', 'images/products/gqXVMGsN1qCI3GbYyriUQaeRtBtFXjaMOI8jypZl.webp'],
                 'variants' => [
                     ['label' => '1 pcs', 'unit_type' => 'pcs', 'unit_value' => 1, 'price' => 21900, 'flash_sale_price' => null, 'is_default' => false],
                     ['label' => '1 kg', 'unit_type' => 'kg', 'unit_value' => 1, 'price' => 30000, 'flash_sale_price' => null, 'is_default' => false],
@@ -1225,8 +1225,8 @@ Setifikan NKV Kelas 1+ (Siap eksport)
 Memiliki Juru potong halal bersertifikat MUI langsung.
 Dari peternakan sendiri dan bukan pengepul, diawasi dokter hewan.
 Lebih Juicy, lebih rendah lemak, dan lebih sehat dari ayam broiler biasa.',
-                'image' => 'storage/products/fF8ObZzZA0XVDXhG8RIrvleKPfqQ96xP4hmmjCCm.webp',
-                'gallery_images' => ['storage/products/Ib6hf8FpSAtutL6JXHAvJHt9lJZ0XlfaIidLUkG6.webp'],
+                'image' => 'images/products/fF8ObZzZA0XVDXhG8RIrvleKPfqQ96xP4hmmjCCm.webp',
+                'gallery_images' => ['images/products/Ib6hf8FpSAtutL6JXHAvJHt9lJZ0XlfaIidLUkG6.webp'],
                 'variants' => [
                     ['label' => '500 gram/pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 50900, 'flash_sale_price' => null, 'is_default' => true],
                 ],
@@ -1261,8 +1261,8 @@ Item pcs/packs : 4 sd 6
 Packaging : Non Vacuum with PI 0.7mm
 
 Sayurbox Value Dada Ayam Slice 250 gram adalah potongan dada ayam segar yang telah diiris tipis sehingga lebih praktis dan cepat dimasak. Dagingnya rendah lemak, tinggi protein, dan memiliki tekstur lembut yang cocok untuk berbagai olahan seperti tumis, teriyaki, yakiniku, atau menu meal prep harian. Diproses secara higienis dan dikemas rapi untuk menjaga kesegaran, produk ini menjadi pilihan ekonomis dan efisien untuk kebutuhan masak sehari-hari keluarga.',
-                'image' => 'storage/products/yBStmsQoWINod3nubpAFKTcbprsrBIbHxsCaStVG.webp',
-                'gallery_images' => ['storage/products/O84XifrGWzDGtRLpL6DTi0nM18aAA8fdREAJ9YXe.webp'],
+                'image' => 'images/products/yBStmsQoWINod3nubpAFKTcbprsrBIbHxsCaStVG.webp',
+                'gallery_images' => ['images/products/O84XifrGWzDGtRLpL6DTi0nM18aAA8fdREAJ9YXe.webp'],
                 'variants' => [
                     ['label' => '250 gram/pack', 'unit_type' => 'pack', 'unit_value' => 1, 'price' => 23900, 'flash_sale_price' => null, 'is_default' => true],
                 ],
@@ -1287,7 +1287,7 @@ P...',
 Potongan rib eye ini sangat ideal untuk hidangan steak di rumah. Cukup masak sesuai selera untuk mendapatkan hidangan daging sapi yang empuk dan kaya rasa, cocok untuk makan malam spesial atau kumpul keluarga.
 
 BPOM: UPD-3674030-022',
-                'image' => 'storage/products/mW61RAFiSjGxNFcAh33lWIRlX0ZG4NNKVcQHSx6t.webp',
+                'image' => 'images/products/mW61RAFiSjGxNFcAh33lWIRlX0ZG4NNKVcQHSx6t.webp',
                 'variants' => [
                     ['label' => '200 gr', 'unit_type' => 'gram', 'unit_value' => 200, 'price' => 87500, 'flash_sale_price' => null, 'is_default' => true],
                 ],
@@ -1334,8 +1334,8 @@ Warna daging sapi bisa berubah menjadi lebih gelap karena reaksi oksidasi dari m
 Daging dalam kemasan vakum sering tampak lebih gelap karena minim oksigen. Setelah dibuka dan terkena udara, warnanya bisa kembali merah.
 
 3. Selain itu, warna daging dipengaruhi oleh beberapa faktor seperti jenis kelamin, spesies, dan usia sapi dapat mempengaruhi warna daging menjadi lebih gelap.',
-                'image' => 'storage/products/NJe6QGDGQaz4stgulUDx8ojJqrHXefVCpQsWWEcs.webp',
-                'gallery_images' => ['storage/products/YydmHQb2rw52XV6edP1BXmFSyXicvVf15bjVfLSH.webp', 'storage/products/N2BHdz3o4zXrnF3hZ5KTCqd8jwkVOlvknLDI5DON.webp'],
+                'image' => 'images/products/NJe6QGDGQaz4stgulUDx8ojJqrHXefVCpQsWWEcs.webp',
+                'gallery_images' => ['images/products/YydmHQb2rw52XV6edP1BXmFSyXicvVf15bjVfLSH.webp', 'images/products/N2BHdz3o4zXrnF3hZ5KTCqd8jwkVOlvknLDI5DON.webp'],
                 'variants' => [
                     ['label' => '250 gr', 'unit_type' => 'gram', 'unit_value' => 250, 'price' => 31000, 'flash_sale_price' => null, 'is_default' => true],
                     ['label' => '500 gr', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 62900, 'flash_sale_price' => null, 'is_default' => false],
@@ -1380,10 +1380,10 @@ Kode Produk: KD 317202-032
 
 Cara Simpan:
 
-Freezer (≤ -18°C): Tahan hingga 6 bulan.
-Chiller (0°C – 4°C): Tahan 1–2 hari jika akan segera dimasak.
+Freezer (â‰¤ -18Â°C): Tahan hingga 6 bulan.
+Chiller (0Â°C â€“ 4Â°C): Tahan 1â€“2 hari jika akan segera dimasak.
 Pencairan (Thawing): Pindahkan dari freezer ke chiller semalam sebelum diolah.',
-                'image' => 'storage/products/tIO05wtbXPIHbeA2dFUlj5lxGBXqfmrFSpBILIv0.webp',
+                'image' => 'images/products/tIO05wtbXPIHbeA2dFUlj5lxGBXqfmrFSpBILIv0.webp',
                 'variants' => [
                     ['label' => '500 gr', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 66000, 'flash_sale_price' => null, 'is_default' => true],
                 ],
@@ -1405,8 +1405,8 @@ Pencairan (Thawing): Pindahkan dari freezer ke chiller semalam sebelum diolah.',
 Berat: 250 gram
 
 Cara Simpan: 
-Simpan di dalam freezer pada suhu -18°C atau lebih rendah. Pindahkan ke bagian chiller beberapa jam sebelum dimasak agar proses pencairan merata tanpa merusak serat ikan.',
-                'image' => 'storage/products/Pob4aRDL0S3OQgWRYORIk9sAx7oNTWhfMGaRexTT.webp',
+Simpan di dalam freezer pada suhu -18Â°C atau lebih rendah. Pindahkan ke bagian chiller beberapa jam sebelum dimasak agar proses pencairan merata tanpa merusak serat ikan.',
+                'image' => 'images/products/Pob4aRDL0S3OQgWRYORIk9sAx7oNTWhfMGaRexTT.webp',
                 'variants' => [
                     ['label' => '250 gr', 'unit_type' => 'gram', 'unit_value' => 250, 'price' => 24000, 'flash_sale_price' => null, 'is_default' => true],
                 ],
@@ -1444,8 +1444,8 @@ Packaging : Vacuum Pack
 
 Ikan lele beku lokal. Sudah dipotong fillet, dagingnya tebal, lembut, dan ada sedikit duri halus. 
 Potongan daging lele tanpa tulang yang diproses secara higienis sehingga lebih praktis dan siap langsung diolah. Teksturnya lembut dengan rasa gurih alami, cocok untuk berbagai masakan seperti lele crispy, tumis saus tiram, sambal matah, atau olahan bumbu kuning. Dikemas dalam ukuran pas untuk kebutuhan rumah tangga, produk ini menjadi pilihan protein harian yang lezat, praktis, dan mudah dimasak.',
-                'image' => 'storage/products/jtUAD1gtYrcAMQYGluZo2fKmp54wuPLsaVBv0eew.webp',
-                'gallery_images' => ['storage/products/ms09MaIf8eG5tThahwTFXv4RzgPSNI1gZAgQ8cIH.webp'],
+                'image' => 'images/products/jtUAD1gtYrcAMQYGluZo2fKmp54wuPLsaVBv0eew.webp',
+                'gallery_images' => ['images/products/ms09MaIf8eG5tThahwTFXv4RzgPSNI1gZAgQ8cIH.webp'],
                 'variants' => [
                     ['label' => '400 gr', 'unit_type' => 'gram', 'unit_value' => 400, 'price' => 46000, 'flash_sale_price' => null, 'is_default' => true],
                 ],
@@ -1467,8 +1467,8 @@ Nomor Kontrol Veteriner (NKV) adalah sertifikat telah...',
                 'description' => '10 pcs telur Ayam Probiotik yang 100% Tersertifikasi NKV. Berasal dari ayam pilihan dan diternak secara organik. Tanpa terpapar bahan kimia apapun. Sehingga menghasilkan telur berkualitas tinggi.
 Nomor Kontrol Veteriner (NKV) adalah sertifikat telah dipenuhinya persyaratan higiene dan sanitasi sebagai jaminan keamanan produk hewan pada unit usaha produk hewan.
 1 pack = 550 - 600 gram Produk ini dapat digunakan sebagai menu MPASI',
-                'image' => 'storage/products/ArkYOLaqSnIKeN3dDWjekb3ktSjbhRCIwrXAUIcG.webp',
-                'gallery_images' => ['storage/products/5ofOh9oNdUHfahPr6gMTuSENOmTsaJBdVP8Oj4I2.webp', 'storage/products/VN6QMu98K2nXb9CXWkPYLcpm4Zo79X8o6UG5xZvx.webp'],
+                'image' => 'images/products/ArkYOLaqSnIKeN3dDWjekb3ktSjbhRCIwrXAUIcG.webp',
+                'gallery_images' => ['images/products/5ofOh9oNdUHfahPr6gMTuSENOmTsaJBdVP8Oj4I2.webp', 'images/products/VN6QMu98K2nXb9CXWkPYLcpm4Zo79X8o6UG5xZvx.webp'],
                 'variants' => [
                     ['label' => '10 pcs', 'unit_type' => 'pcs', 'unit_value' => 10, 'price' => 28500, 'flash_sale_price' => null, 'is_default' => true],
                 ],
@@ -1489,8 +1489,8 @@ Nomor Kontrol Veteriner (NKV) adalah sertifikat telah dipenuhinya persyaratan hi
 Tahu Cina berukuran cukup besar ini dapat dipotong menjadi bagian-bagian kecil dengan tekstur tahu yang lembut.',
                 'description' => '1 pack = 400-500 g 
 Tahu Cina berukuran cukup besar ini dapat dipotong menjadi bagian-bagian kecil dengan tekstur tahu yang lembut.',
-                'image' => 'storage/products/gysQAHHxC9riqvmlLhGM1wcN98eNWH1GliKlxoOu.webp',
-                'gallery_images' => ['storage/products/wEKGTFIyUaDVRgfwcHB6FMI9zcNFaV6uRJqXHLr4.webp'],
+                'image' => 'images/products/gysQAHHxC9riqvmlLhGM1wcN98eNWH1GliKlxoOu.webp',
+                'gallery_images' => ['images/products/wEKGTFIyUaDVRgfwcHB6FMI9zcNFaV6uRJqXHLr4.webp'],
                 'variants' => [
                     ['label' => '500 gr', 'unit_type' => 'gram', 'unit_value' => 500, 'price' => 8900, 'flash_sale_price' => null, 'is_default' => true],
                 ],
@@ -1509,8 +1509,8 @@ Tahu Cina berukuran cukup besar ini dapat dipotong menjadi bagian-bagian kecil d
                 'origin' => 'Petani Mitra TaniKita',
                 'short_description' => 'Tahu sutra yang lembut yang dibuat tanpa bahan pengawet. Bebas boraks dan formalin. Dapat diolah menjadi sup miso, mapo tahu, agedashi, steamboat, dll.',
                 'description' => 'Tahu sutra yang lembut yang dibuat tanpa bahan pengawet. Bebas boraks dan formalin. Dapat diolah menjadi sup miso, mapo tahu, agedashi, steamboat, dll.',
-                'image' => 'storage/products/MmaxR7Xm4t6A1G38Ot16efhgsjSDkwojxMTA2VAS.webp',
-                'gallery_images' => ['storage/products/FZH9UQYHx7BtbnHWeXSna4hbKg15GeLBihToeJJd.webp', 'storage/products/7kiFfTG5j67moy3xEfR7bePI0ka6nBwUUhZFiO2C.webp'],
+                'image' => 'images/products/MmaxR7Xm4t6A1G38Ot16efhgsjSDkwojxMTA2VAS.webp',
+                'gallery_images' => ['images/products/FZH9UQYHx7BtbnHWeXSna4hbKg15GeLBihToeJJd.webp', 'images/products/7kiFfTG5j67moy3xEfR7bePI0ka6nBwUUhZFiO2C.webp'],
                 'variants' => [
                     ['label' => '900 gr', 'unit_type' => 'gram', 'unit_value' => 900, 'price' => 16900, 'flash_sale_price' => null, 'is_default' => true],
                 ],
@@ -1620,7 +1620,7 @@ Tahu Cina berukuran cukup besar ini dapat dipotong menjadi bagian-bagian kecil d
                 'fulfillment_type' => 'delivery',
                 'delivery_service' => 'scheduled',
                 'delivery_zone_id' => $firstZone?->id,
-                'delivery_slot' => 'Hari Ini · Sore (17:00 - 20:00 WITA)',
+                'delivery_slot' => 'Hari Ini Â· Sore (17:00 - 20:00 WITA)',
                 'delivery_date' => now()->toDateString(),
                 'shipping_address' => $customer->address,
                 'notes' => 'Tolong pilih tomat yang agak mengkal ya.',
@@ -1673,7 +1673,7 @@ Tahu Cina berukuran cukup besar ini dapat dipotong menjadi bagian-bagian kecil d
                 'customer_phone' => $b2bProfile->pic_phone,
                 'fulfillment_type' => 'delivery',
                 'delivery_service' => 'b2b_morning',
-                'delivery_slot' => 'Subuh B2B · 05:30 - 07:30 WITA',
+                'delivery_slot' => 'Subuh B2B Â· 05:30 - 07:30 WITA',
                 'delivery_date' => now()->addDay()->toDateString(),
                 'shipping_address' => $b2bProfile->business_address,
                 'notes' => 'Serahkan ke barista shift pagi.',
@@ -1777,7 +1777,7 @@ Tahu Cina berukuran cukup besar ini dapat dipotong menjadi bagian-bagian kecil d
                 'code' => '5.5',
                 'title' => '5.5 Panen Raya Sale',
                 'subtitle' => 'Harga panen langsung untuk sayur segar, protein pilihan, susu & minyak goreng harian.',
-                'badge_text' => 'EVENT 5.5 · HEMAT S/D 35%',
+                'badge_text' => 'EVENT 5.5 Â· HEMAT S/D 35%',
                 'theme_gradient' => 'from-[#135031] via-[#1B6B42] to-[#237E4F]',
                 'voucher_code' => 'TANI55',
                 'starts_at' => now()->subDays(2),
@@ -1804,7 +1804,7 @@ Tahu Cina berukuran cukup besar ini dapat dipotong menjadi bagian-bagian kecil d
                 'code' => '11.11',
                 'title' => '11.11 Festival Pangan Akbar',
                 'subtitle' => 'Stok bulanan daging premium, salmon, buah segar & beras dengan ekstra kode diskon Rp 20.000.',
-                'badge_text' => 'EVENT 11.11 · EXTRA RP 20RB',
+                'badge_text' => 'EVENT 11.11 Â· EXTRA RP 20RB',
                 'theme_gradient' => 'from-[#9E231D] via-[#C8322B] to-[#D95525]',
                 'voucher_code' => 'FESTIVAL1111',
                 'starts_at' => now()->subDay(),
@@ -2006,7 +2006,7 @@ Tahu Cina berukuran cukup besar ini dapat dipotong menjadi bagian-bagian kecil d
                     'delivered_at' => $deliveredAt,
                     'actual_delivery_minutes' => $actualDeliveryMin,
                     'delivery_zone_id' => $matchedZone?->id,
-                    'delivery_slot' => 'Hari Ini · Pagi (08:00 - 11:00 WITA)',
+                    'delivery_slot' => 'Hari Ini Â· Pagi (08:00 - 11:00 WITA)',
                     'delivery_date' => $orderDay->toDateString(),
                     'shipping_address' => $mlHistoryUser->address,
                     'delivery_latitude' => round(($firstStore->latitude ?? -3.3194) + (($bIdx % 7) - 3) * 0.011, 7),

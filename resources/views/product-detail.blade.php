@@ -137,63 +137,72 @@
                         </div>
                     </div>
 
-                    {{-- Fullscreen Lightbox Modal --}}
-                    <div
-                        x-show="lightboxOpen"
-                        x-cloak
-                        @click.self="lightboxOpen = false"
-                        class="fixed inset-0 z-50 bg-black/85 flex flex-col items-center justify-center p-4"
-                    >
-                        <button
-                            type="button"
-                            aria-label="Tutup pratinjau foto"
-                            @click="lightboxOpen = false"
-                            class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+                    {{-- Fullscreen Lightbox Modal (teleported to body so lg:sticky does not trap z-index below header) --}}
+                    <template x-teleport="body">
+                        <div
+                            x-show="lightboxOpen"
+                            x-cloak
+                            x-effect="document.body.classList.toggle('overflow-hidden', lightboxOpen)"
+                            @click.self="lightboxOpen = false"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label="Pratinjau foto {{ $product->name }}"
+                            class="fixed inset-0 z-50 bg-black/85 flex flex-col items-center justify-center p-4"
                         >
-                            <x-lucide-x class="w-5 h-5" />
-                        </button>
-
-                        <div class="relative flex items-center justify-center max-w-4xl w-full">
                             <button
-                                x-show="images.length > 1"
                                 type="button"
-                                aria-label="Foto sebelumnya"
-                                @click="prevImage()"
-                                class="absolute left-2 sm:left-4 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-[#171A18] shadow-lg flex items-center justify-center cursor-pointer"
+                                aria-label="Tutup pratinjau foto"
+                                @click="lightboxOpen = false"
+                                class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
                             >
-                                <x-lucide-chevron-left class="w-5 h-5" />
+                                <x-lucide-x class="w-5 h-5" />
                             </button>
 
-                            <img
-                                :src="images[activeImageIndex]"
-                                alt="{{ $product->name }}"
-                                class="max-h-[78vh] max-w-[90vw] object-contain rounded-xl shadow-2xl bg-white"
+                            <div
+                                @click.self="lightboxOpen = false"
+                                class="relative flex items-center justify-center max-w-4xl w-full"
                             >
-
-                            <button
-                                x-show="images.length > 1"
-                                type="button"
-                                aria-label="Foto berikutnya"
-                                @click="nextImage()"
-                                class="absolute right-2 sm:right-4 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-[#171A18] shadow-lg flex items-center justify-center cursor-pointer"
-                            >
-                                <x-lucide-chevron-right class="w-5 h-5" />
-                            </button>
-                        </div>
-
-                        <div x-show="images.length > 1" class="mt-4 flex items-center gap-2 overflow-x-auto max-w-full px-2">
-                            <template x-for="(imgUrl, idx) in images" :key="`lb-${idx}-${imgUrl}`">
                                 <button
+                                    x-show="images.length > 1"
                                     type="button"
-                                    @click="activeImageIndex = idx"
-                                    :class="activeImageIndex === idx ? 'ring-2 ring-white opacity-100' : 'opacity-50 hover:opacity-85'"
-                                    class="shrink-0 w-12 h-12 rounded-lg overflow-hidden bg-white transition-opacity cursor-pointer"
+                                    aria-label="Foto sebelumnya"
+                                    @click="prevImage()"
+                                    class="absolute left-2 sm:left-4 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-[#171A18] shadow-lg flex items-center justify-center cursor-pointer"
                                 >
-                                    <img :src="imgUrl" alt="" class="w-full h-full object-cover">
+                                    <x-lucide-chevron-left class="w-5 h-5" />
                                 </button>
-                            </template>
+
+                                <img
+                                    :src="images[activeImageIndex]"
+                                    alt="{{ $product->name }}"
+                                    class="max-h-[78vh] max-w-[90vw] object-contain rounded-xl shadow-2xl bg-white"
+                                >
+
+                                <button
+                                    x-show="images.length > 1"
+                                    type="button"
+                                    aria-label="Foto berikutnya"
+                                    @click="nextImage()"
+                                    class="absolute right-2 sm:right-4 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-[#171A18] shadow-lg flex items-center justify-center cursor-pointer"
+                                >
+                                    <x-lucide-chevron-right class="w-5 h-5" />
+                                </button>
+                            </div>
+
+                            <div x-show="images.length > 1" class="mt-4 flex items-center gap-2 overflow-x-auto max-w-full px-2">
+                                <template x-for="(imgUrl, idx) in images" :key="`lb-${idx}-${imgUrl}`">
+                                    <button
+                                        type="button"
+                                        @click="activeImageIndex = idx"
+                                        :class="activeImageIndex === idx ? 'ring-2 ring-white opacity-100' : 'opacity-50 hover:opacity-85'"
+                                        class="shrink-0 w-12 h-12 rounded-lg overflow-hidden bg-white transition-opacity cursor-pointer"
+                                    >
+                                        <img :src="imgUrl" alt="" class="w-full h-full object-cover">
+                                    </button>
+                                </template>
+                            </div>
                         </div>
-                    </div>
+                    </template>
                 </div>
 
                 {{-- Column 2 (5/12): Product Info, Price, Variants & Details --}}

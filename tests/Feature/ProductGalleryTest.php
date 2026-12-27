@@ -89,7 +89,8 @@ class ProductGalleryTest extends TestCase
             ->assertOk()
             ->assertSee('brokoli.jpg', false)
             ->assertSee('wortel.webp', false)
-            ->assertSee('Perbesar foto produk', false);
+            ->assertSee('Perbesar foto produk', false)
+            ->assertSee('x-teleport="body"', false);
 
         $this->get(route('catalog', ['kategori' => $product->category->slug]))
             ->assertOk()
